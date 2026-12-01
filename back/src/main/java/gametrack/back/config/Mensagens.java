@@ -24,6 +24,8 @@ public final class Mensagens {
     public static final int ANO_MINIMO_JOGO = 1950;
     public static final int ANO_MAXIMO_JOGO = 2100;
     public static final String APELIDO_ADMINISTRADOR = "admin";
+    /** Uma sessão de jogo informada de uma vez vai até 24 horas. */
+    public static final int MINUTOS_MAXIMOS_SESSAO = 1440;
 
     public static final String CONTA_CADASTRADA_SUCESSO = "Conta cadastrada com sucesso!";
     public static final String SENHA_NAO_INFORMADA = "Informe a senha!";
@@ -51,6 +53,21 @@ public final class Mensagens {
             "Use no máximo 100 caracteres no título, 40 no gênero e 80 na desenvolvedora!";
     public static final String JOGO_ANO_INVALIDO =
             "O ano de lançamento deve estar entre 1950 e 2100!";
+    public static final String ITEM_CADASTRADO_SUCESSO = "Item cadastrado com sucesso!";
+    public static final String ITEM_ALTERADO_SUCESSO = "Item alterado com sucesso!";
+    public static final String ITEM_EXCLUIDO_SUCESSO = "Item excluído com sucesso!";
+    public static final String ITEM_NAO_ENCONTRADO = "Item não encontrado!";
+    public static final String ITEM_SEM_JOGO = "Escolha um jogo do catálogo!";
+    public static final String ITEM_SEM_PLATAFORMA = "Informe a plataforma!";
+    public static final String ITEM_DUPLICADO =
+            "Este jogo já está na sua biblioteca nessa plataforma!";
+    public static final String PLATAFORMA_INVALIDA =
+            "Plataforma inválida! Use PC, NINTENDO ou PLAYSTATION.";
+    public static final String STATUS_INVALIDO = "Status inválido! Use BACKLOG, SENDO_JOGADO,"
+            + " CONCLUIDO, ABANDONADO ou PLATINADO.";
+    public static final String ALTERACAO_VAZIA = "Informe o novo status ou o tempo jogado!";
+    public static final String TEMPO_INVALIDO =
+            "O tempo jogado na sessão deve ser de 0 a 1440 minutos!";
     public static final String ANO_FILTRO_INVALIDO =
             "O ano informado no filtro deve ser numérico.";
     public static final String PARAMETROS_INVALIDOS = "Os parâmetros da consulta são inválidos.";

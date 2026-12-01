@@ -1,0 +1,147 @@
+package gametrack.back.repositories;
+
+import gametrack.back.config.Mensagens;
+import gametrack.back.model.FiltroBiblioteca;
+import gametrack.back.model.ItemBiblioteca;
+import gametrack.back.model.Jogo;
+import gametrack.back.model.Plataforma;
+import gametrack.back.model.Status;
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Implementação JDBC do repositório de itens para MySQL. As consultas juntam o item ao jogo
+ * do catálogo.
+ *
+ * @see RF007
+ * @see RF008
+ * @see RF009
+ * @see RF010
+ * @see RNF003
+ * @see RNF004
+ */
+public class ItemRepositoryJdbc implements ItemRepository {
+
+    private static final String SQL_BASE_CONSULTA =
+            "SELECT i.id, i.usuario_id, i.plataforma, i.status, i.tempo_jogado_min,"
+                    + " j.id AS jogo_id, j.titulo, j.genero, j.desenvolvedora, j.ano"
+                    + " FROM ItemBiblioteca i JOIN Jogo j ON j.id = i.jogo_id WHERE 1 = 1";
+    private static final String CLAUSULA_ORDEM_LIMITE =
+            " ORDER BY j.titulo ASC, i.plataforma ASC LIMIT ?";
+    private static final String SQL_BUSCAR_POR_ID = SQL_BASE_CONSULTA + " AND i.id = ?";
+    private static final String SQL_EXISTE = "SELECT 1 FROM ItemBiblioteca"
+            + " WHERE usuario_id = ? AND jogo_id = ? AND plataforma = ? LIMIT 1";
+    private static final String SQL_INSERIR = "INSERT INTO ItemBiblioteca"
+            + " (usuario_id, jogo_id, plataforma, status, tempo_jogado_min) VALUES (?, ?, ?, ?, ?)";
+    private static final String SQL_ATUALIZAR =
+            "UPDATE ItemBiblioteca SET status = ?, tempo_jogado_min = ? WHERE id = ?";
+    private static final String SQL_EXCLUIR = "DELETE FROM ItemBiblioteca WHERE id = ?";
+
+    private final Connection conexao;
+
+    /**
+     * Constrói o repositório com uma conexão ativa com o banco.
+     *
+     * @param conexao conexão JDBC configurada
+     */
+    public ItemRepositoryJdbc(Connection conexao) {
+        this.conexao = conexao;
+    }
+
+    /**
+     * Consulta os itens do usuário com os filtros, respeitando o limite de itens (RNF004).
+     *
+     * @param usuarioId dono dos itens
+     * @param filtro critérios da consulta; os nulos não filtram
+     * @return itens encontrados
+     */
+    @Override
+    public List<ItemBiblioteca> listarPorUsuario(int usuarioId, FiltroBiblioteca filtro) {
+        ConsultaSql consulta = new ConsultaSql(SQL_BASE_CONSULTA);
+        consulta.filtrarIgual("i.usuario_id", usuarioId);
+        consulta.filtrarIgual("i.plataforma", nome(filtro.plataforma()));
+        consulta.filtrarPorTrecho("j.genero", filtro.genero());
+        consulta.filtrarIgual("i.status", nome(filtro.status()));
+        consulta.acrescentar(CLAUSULA_ORDEM_LIMITE, Mensagens.LIMITE_MAXIMO_CATALOGO);
+        return consulta.consultar(conexao, ItemRepositoryJdbc::mapearItem);
+    }
+
+    /**
+     * Busca o item no banco.
+     *
+     * @param id identificador do item
+     * @return item encontrado ou vazio
+     */
+    @Override
+    public Optional<ItemBiblioteca> buscarPorId(int id) {
+        return ConsultaSql.comValores(SQL_BUSCAR_POR_ID, id)
+                .consultar(conexao, ItemRepositoryJdbc::mapearItem).stream().findFirst();
+    }
+
+    /**
+     * Consulta se o usuário já tem o jogo na plataforma.
+     *
+     * @param usuarioId dono do item
+     * @param jogoId jogo do catálogo
+     * @param plataforma plataforma
+     * @return verdadeiro se o item existir
+     */
+    @Override
+    public boolean existe(int usuarioId, int jogoId, Plataforma plataforma) {
+        return !ConsultaSql.comValores(SQL_EXISTE, usuarioId, jogoId, plataforma.name())
+                .consultar(conexao, rs -> true).isEmpty();
+    }
+
+    /**
+     * Grava o item.
+     *
+     * @param item item já validado
+     */
+    @Override
+    public void inserir(ItemBiblioteca item) {
+        ConsultaSql.comValores(SQL_INSERIR, item.getUsuarioId(), item.getJogo().getId(),
+                item.getPlataforma().name(), item.getStatus().name(), item.getTempoJogadoMin())
+                .executar(conexao);
+    }
+
+    /**
+     * Grava o status e o tempo jogado. O driver conta as linhas encontradas, então salvar os
+     * mesmos dados também conta como atualização.
+     *
+     * @param item item já validado, com identificador
+     * @return verdadeiro se o item existia
+     */
+    @Override
+    public boolean atualizar(ItemBiblioteca item) {
+        return ConsultaSql.comValores(SQL_ATUALIZAR, item.getStatus().name(),
+                item.getTempoJogadoMin(), item.getId()).executar(conexao) > 0;
+    }
+
+    /**
+     * Exclui o item do banco.
+     *
+     * @param id identificador do item
+     * @return verdadeiro se o item existia
+     */
+    @Override
+    public boolean excluir(int id) {
+        return ConsultaSql.comValores(SQL_EXCLUIR, id).executar(conexao) > 0;
+    }
+
+    private static String nome(Enum<?> valor) {
+        return valor == null ? null : valor.name();
+    }
+
+    private static ItemBiblioteca mapearItem(ResultSet rs) throws SQLException {
+        Jogo jogo = new Jogo(rs.getInt("jogo_id"), rs.getString("titulo"),
+                rs.getString("genero"), rs.getString("desenvolvedora"), rs.getInt("ano"));
+        ItemBiblioteca item = new ItemBiblioteca(rs.getInt("id"), rs.getInt("usuario_id"), jogo);
+        item.setPlataforma(Plataforma.valueOf(rs.getString("plataforma")));
+        item.setStatus(Status.valueOf(rs.getString("status")));
+        item.setTempoJogadoMin(rs.getInt("tempo_jogado_min"));
+        return item;
+    }
+}
