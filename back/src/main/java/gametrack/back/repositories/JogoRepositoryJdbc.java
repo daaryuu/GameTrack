@@ -4,18 +4,19 @@ import gametrack.back.config.Mensagens;
 import gametrack.back.model.FiltroCatalogo;
 import gametrack.back.model.Jogo;
 import java.sql.Connection;
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 /**
  * Implementação JDBC do repositório de jogos do catálogo para MySQL.
  *
+ * @see RF003
  * @see RF004
  * @see RF004.1
+ * @see RF005
+ * @see RF006
  * @see RNF003
  * @see RNF004
  */
@@ -24,15 +25,11 @@ public class JogoRepositoryJdbc implements JogoRepository {
     private static final String SQL_BASE_LISTAGEM =
             "SELECT id, titulo, genero, desenvolvedora, ano FROM Jogo WHERE 1 = 1";
     private static final String CLAUSULA_ORDEM_LIMITE = " ORDER BY titulo ASC LIMIT ?";
-
     private static final String SQL_INSERIR =
             "INSERT INTO Jogo (titulo, genero, desenvolvedora, ano) VALUES (?, ?, ?, ?)";
-
-    private static final String SQL_BUSCAR_POR_ID =
-            "SELECT id, titulo, genero, desenvolvedora, ano FROM Jogo WHERE id = ?";
+    private static final String SQL_BUSCAR_POR_ID = SQL_BASE_LISTAGEM + " AND id = ?";
     private static final String SQL_ATUALIZAR =
             "UPDATE Jogo SET titulo = ?, genero = ?, desenvolvedora = ?, ano = ? WHERE id = ?";
-
     private static final String SQL_EXCLUIR = "DELETE FROM Jogo WHERE id = ?";
 
     private final Connection conexao;
@@ -54,15 +51,13 @@ public class JogoRepositoryJdbc implements JogoRepository {
      */
     @Override
     public List<Jogo> listarComFiltros(FiltroCatalogo filtro) {
-        Consulta consulta = montarConsulta(filtro);
-
-        try (PreparedStatement stmt = conexao.prepareStatement(consulta.sql().toString())) {
-            stmt.setQueryTimeout(Mensagens.TIMEOUT_BANCO_SEGUNDOS);
-            preencherParametros(stmt, consulta.parametros());
-            return lerResultados(stmt);
-        } catch (SQLException e) {
-            throw new PersistenciaException(e);
-        }
+        ConsultaSql consulta = new ConsultaSql(SQL_BASE_LISTAGEM);
+        consulta.filtrarPorTrecho("titulo", filtro.titulo());
+        consulta.filtrarPorTrecho("genero", filtro.genero());
+        consulta.filtrarPorTrecho("desenvolvedora", filtro.desenvolvedora());
+        consulta.filtrarIgual("ano", filtro.ano());
+        consulta.acrescentar(CLAUSULA_ORDEM_LIMITE, Mensagens.LIMITE_MAXIMO_CATALOGO);
+        return consulta.consultar(conexao, JogoRepositoryJdbc::mapearJogo);
     }
 
     /**
@@ -72,14 +67,8 @@ public class JogoRepositoryJdbc implements JogoRepository {
      */
     @Override
     public void inserir(Jogo jogo) {
-        try (PreparedStatement stmt = conexao.prepareStatement(SQL_INSERIR)) {
-            stmt.setQueryTimeout(Mensagens.TIMEOUT_BANCO_SEGUNDOS);
-            preencherParametros(stmt, List.of(jogo.getTitulo(), jogo.getGenero(),
-                    jogo.getDesenvolvedora(), jogo.getAno()));
-            stmt.executeUpdate();
-        } catch (SQLException e) {
-            throw new PersistenciaException(e);
-        }
+        ConsultaSql.comValores(SQL_INSERIR, jogo.getTitulo(), jogo.getGenero(),
+                jogo.getDesenvolvedora(), jogo.getAno()).executar(conexao);
     }
 
     /**
@@ -90,13 +79,8 @@ public class JogoRepositoryJdbc implements JogoRepository {
      */
     @Override
     public Optional<Jogo> buscarPorId(int id) {
-        try (PreparedStatement stmt = conexao.prepareStatement(SQL_BUSCAR_POR_ID)) {
-            stmt.setQueryTimeout(Mensagens.TIMEOUT_BANCO_SEGUNDOS);
-            stmt.setInt(1, id);
-            return lerResultados(stmt).stream().findFirst();
-        } catch (SQLException e) {
-            throw new PersistenciaException(e);
-        }
+        return ConsultaSql.comValores(SQL_BUSCAR_POR_ID, id)
+                .consultar(conexao, JogoRepositoryJdbc::mapearJogo).stream().findFirst();
     }
 
     /**
@@ -108,14 +92,8 @@ public class JogoRepositoryJdbc implements JogoRepository {
      */
     @Override
     public boolean atualizar(Jogo jogo) {
-        try (PreparedStatement stmt = conexao.prepareStatement(SQL_ATUALIZAR)) {
-            stmt.setQueryTimeout(Mensagens.TIMEOUT_BANCO_SEGUNDOS);
-            preencherParametros(stmt, List.of(jogo.getTitulo(), jogo.getGenero(),
-                    jogo.getDesenvolvedora(), jogo.getAno(), jogo.getId()));
-            return stmt.executeUpdate() > 0;
-        } catch (SQLException e) {
-            throw new PersistenciaException(e);
-        }
+        return ConsultaSql.comValores(SQL_ATUALIZAR, jogo.getTitulo(), jogo.getGenero(),
+                jogo.getDesenvolvedora(), jogo.getAno(), jogo.getId()).executar(conexao) > 0;
     }
 
     /**
@@ -127,66 +105,15 @@ public class JogoRepositoryJdbc implements JogoRepository {
      */
     @Override
     public boolean excluir(int id) {
-        try (PreparedStatement stmt = conexao.prepareStatement(SQL_EXCLUIR)) {
-            stmt.setQueryTimeout(Mensagens.TIMEOUT_BANCO_SEGUNDOS);
-            stmt.setInt(1, id);
-            return stmt.executeUpdate() > 0;
-        } catch (SQLException e) {
-            throw new PersistenciaException(e);
-        }
+        return ConsultaSql.comValores(SQL_EXCLUIR, id).executar(conexao) > 0;
     }
 
-    private Consulta montarConsulta(FiltroCatalogo filtro) {
-        Consulta consulta = new Consulta(new StringBuilder(SQL_BASE_LISTAGEM), new ArrayList<>());
-        consulta.filtrarPorTrecho("titulo", filtro.titulo());
-        consulta.filtrarPorTrecho("genero", filtro.genero());
-        consulta.filtrarPorTrecho("desenvolvedora", filtro.desenvolvedora());
-        if (filtro.ano() != null) {
-            consulta.sql().append(" AND ano = ?");
-            consulta.parametros().add(filtro.ano());
-        }
-        consulta.sql().append(CLAUSULA_ORDEM_LIMITE);
-        consulta.parametros().add(Mensagens.LIMITE_MAXIMO_CATALOGO);
-        return consulta;
-    }
-
-    private void preencherParametros(PreparedStatement stmt, List<Object> parametros)
-            throws SQLException {
-        for (int i = 0; i < parametros.size(); i++) {
-            stmt.setObject(i + 1, parametros.get(i));
-        }
-    }
-
-    private List<Jogo> lerResultados(PreparedStatement stmt) throws SQLException {
-        List<Jogo> jogos = new ArrayList<>();
-        try (ResultSet rs = stmt.executeQuery()) {
-            while (rs.next()) {
-                jogos.add(mapearJogo(rs));
-            }
-        }
-        return jogos;
-    }
-
-    private Jogo mapearJogo(ResultSet rs) throws SQLException {
+    private static Jogo mapearJogo(ResultSet rs) throws SQLException {
         return new Jogo(
                 rs.getInt("id"),
                 rs.getString("titulo"),
                 rs.getString("genero"),
                 rs.getString("desenvolvedora"),
                 rs.getInt("ano"));
-    }
-
-    /**
-     * SQL da listagem em montagem e os valores dos seus parâmetros, na mesma ordem dos
-     * {@code ?}. Os valores nunca entram no texto do SQL (regra C9).
-     */
-    private record Consulta(StringBuilder sql, List<Object> parametros) {
-
-        void filtrarPorTrecho(String coluna, String valor) {
-            if (valor != null && !valor.isBlank()) {
-                sql.append(" AND LOWER(").append(coluna).append(") LIKE LOWER(?)");
-                parametros.add("%" + valor.trim() + "%");
-            }
-        }
     }
 }

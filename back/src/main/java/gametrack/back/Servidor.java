@@ -3,12 +3,15 @@ package gametrack.back;
 import com.sun.net.httpserver.HttpServer;
 import gametrack.back.config.Configuracao;
 import gametrack.back.config.Mensagens;
+import gametrack.back.controllers.ItemController;
 import gametrack.back.controllers.JogoController;
 import gametrack.back.controllers.SessaoController;
 import gametrack.back.controllers.UsuarioController;
+import gametrack.back.repositories.ItemRepositoryJdbc;
 import gametrack.back.repositories.JogoRepositoryJdbc;
 import gametrack.back.repositories.UsuarioRepository;
 import gametrack.back.repositories.UsuarioRepositoryJdbc;
+import gametrack.back.routes.ItemRoutes;
 import gametrack.back.routes.JogoRoutes;
 import gametrack.back.routes.SessaoRoutes;
 import gametrack.back.routes.UsuarioRoutes;
@@ -16,6 +19,7 @@ import gametrack.back.seguranca.BcryptCriptografiaSenha;
 import gametrack.back.seguranca.SessoesEmMemoria;
 import gametrack.back.seguranca.VerificadorAutenticacao;
 import gametrack.back.services.AutenticacaoService;
+import gametrack.back.services.ItemService;
 import gametrack.back.services.JogoService;
 import gametrack.back.services.UsuarioService;
 import java.io.IOException;
@@ -34,6 +38,10 @@ import java.util.logging.Logger;
  * @see RF002
  * @see RF003
  * @see RF004
+ * @see RF007
+ * @see RF008
+ * @see RF009
+ * @see RF010
  */
 public final class Servidor {
 
@@ -61,6 +69,7 @@ public final class Servidor {
                 new UsuarioRepositoryJdbc(conexao), new BcryptCriptografiaSenha());
         usuarioService.garantirAdministrador(configuracao::senhaAdministrador);
         montarRotasDeJogo(conexao, sessoes).registrar(servidor);
+        montarRotasDaBiblioteca(conexao, sessoes).registrar(servidor);
         new UsuarioRoutes(new UsuarioController(usuarioService)).registrar(servidor);
         montarRotasDeSessao(conexao, sessoes).registrar(servidor);
         // Executor padrão: uma requisição por vez, o que protege a conexão JDBC compartilhada.
@@ -80,6 +89,13 @@ public final class Servidor {
         JogoService service = new JogoService(
                 new JogoRepositoryJdbc(conexao), new UsuarioRepositoryJdbc(conexao));
         return new JogoRoutes(new JogoController(service), verificador);
+    }
+
+    private static ItemRoutes montarRotasDaBiblioteca(
+            Connection conexao, VerificadorAutenticacao verificador) {
+        ItemService service = new ItemService(
+                new ItemRepositoryJdbc(conexao), new JogoRepositoryJdbc(conexao));
+        return new ItemRoutes(new ItemController(service), verificador);
     }
 
     private static SessaoRoutes montarRotasDeSessao(

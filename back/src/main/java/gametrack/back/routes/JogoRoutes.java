@@ -8,12 +8,8 @@ import gametrack.back.model.DadosJogoDTO;
 import gametrack.back.model.FiltroJogoDTO;
 import gametrack.back.model.JogoDTO;
 import gametrack.back.seguranca.VerificadorAutenticacao;
-import gametrack.back.services.NaoEncontradoException;
 import java.io.IOException;
 import java.net.URI;
-import java.net.URLDecoder;
-import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -41,7 +37,6 @@ public class JogoRoutes {
     private static final String METODO_DELETE = "DELETE";
     private static final String METODO_GET = "GET";
     private static final String METODO_POST = "POST";
-    private static final String CABECALHO_AUTH = "Authorization";
 
     private final JogoController jogoController;
     private final VerificadorAutenticacao verificadorAutenticacao;
@@ -119,12 +114,7 @@ public class JogoRoutes {
     }
 
     private int extrairId(HttpExchange troca) {
-        String id = troca.getRequestURI().getPath().substring(CAMINHO_JOGO.length());
-        try {
-            return Integer.parseInt(id);
-        } catch (NumberFormatException e) {
-            throw new NaoEncontradoException(Mensagens.JOGO_NAO_ENCONTRADO);
-        }
+        return ParametrosHttp.idNoCaminho(troca, CAMINHO_JOGO, Mensagens.JOGO_NAO_ENCONTRADO);
     }
 
     private void listarJogos(HttpExchange troca) throws IOException {
@@ -142,33 +132,16 @@ public class JogoRoutes {
     }
 
     private Integer exigirUsuario(HttpExchange troca) {
-        String credencial = troca.getRequestHeaders().getFirst(CABECALHO_AUTH);
-        return verificadorAutenticacao.exigirUsuarioAutenticado(credencial);
+        return verificadorAutenticacao.exigirUsuarioAutenticado(
+                ParametrosHttp.credencial(troca));
     }
 
     private FiltroJogoDTO extrairFiltro(URI uri) {
-        Map<String, String> parametros = lerParametros(uri.getRawQuery());
+        Map<String, String> parametros = ParametrosHttp.consulta(uri);
         return new FiltroJogoDTO(
                 parametros.get("titulo"),
                 parametros.get("genero"),
                 parametros.get("desenvolvedora"),
                 parametros.get("ano"));
-    }
-
-    private Map<String, String> lerParametros(String consultaBruta) {
-        Map<String, String> mapa = new HashMap<>();
-        if (consultaBruta == null || consultaBruta.isBlank()) {
-            return mapa;
-        }
-        for (String par : consultaBruta.split("&")) {
-            String[] partes = par.split("=", 2);
-            String valor = partes.length > 1 ? partes[1] : "";
-            mapa.put(decodificar(partes[0]), decodificar(valor));
-        }
-        return mapa;
-    }
-
-    private String decodificar(String texto) {
-        return URLDecoder.decode(texto, StandardCharsets.UTF_8);
     }
 }
