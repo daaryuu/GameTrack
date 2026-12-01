@@ -2,6 +2,7 @@ package gametrack.back.services;
 
 import gametrack.back.config.Mensagens;
 import gametrack.back.model.DadosJogoDTO;
+import gametrack.back.model.FiltroCatalogo;
 import gametrack.back.model.FiltroJogoDTO;
 import gametrack.back.model.Jogo;
 import gametrack.back.model.JogoDTO;
@@ -52,13 +53,11 @@ public class JogoService {
     public List<JogoDTO> listarCatalogo(Integer usuarioAutenticadoId, FiltroJogoDTO filtro) {
         validarUsuarioAutenticado(usuarioAutenticadoId);
         FiltroJogoDTO filtroEfetivo = (filtro != null) ? filtro : FiltroJogoDTO.semFiltro();
-        Integer anoConvertido = converterAno(filtroEfetivo.ano());
+        FiltroCatalogo criterios = new FiltroCatalogo(filtroEfetivo.titulo(),
+                filtroEfetivo.genero(), filtroEfetivo.desenvolvedora(),
+                converterAno(filtroEfetivo.ano()));
 
-        List<Jogo> jogos = jogoRepository.listarComFiltros(
-                filtroEfetivo.titulo(),
-                filtroEfetivo.genero(),
-                filtroEfetivo.desenvolvedora(),
-                anoConvertido);
+        List<Jogo> jogos = jogoRepository.listarComFiltros(criterios);
 
         return jogos.stream().map(JogoDTO::deEntidade).toList();
     }
@@ -180,6 +179,7 @@ public class JogoService {
 
     private Integer converterAno(String anoTexto) {
         if (anoTexto == null || anoTexto.isBlank()) {
+            // Não é erro: no FiltroCatalogo, o nulo significa "sem filtro por ano".
             return null;
         }
         try {

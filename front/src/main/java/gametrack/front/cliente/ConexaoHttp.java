@@ -119,6 +119,7 @@ public final class ConexaoHttp {
         }
     }
 
+    /** Corpo das respostas de erro do servidor, como {@code {"mensagem": "..."}}. */
     private record RespostaErro(String mensagem) {
     }
 }

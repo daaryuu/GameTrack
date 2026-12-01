@@ -81,6 +81,7 @@ public class SessoesEmMemoria implements VerificadorAutenticacao {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
+    /** Sessão aberta: dono e momento do último uso, que conta para a expiração. */
     private record Sessao(int usuarioId, Instant ultimoUso) {
     }
 }

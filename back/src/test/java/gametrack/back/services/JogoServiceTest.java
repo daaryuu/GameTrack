@@ -1,12 +1,12 @@
 package gametrack.back.services;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import gametrack.back.config.Mensagens;
 import gametrack.back.model.DadosJogoDTO;
+import gametrack.back.model.FiltroCatalogo;
 import gametrack.back.model.FiltroJogoDTO;
 import gametrack.back.model.Jogo;
 import gametrack.back.model.JogoDTO;
@@ -14,6 +14,7 @@ import gametrack.back.model.Perfil;
 import gametrack.back.repositories.JogoRepositoryFalso;
 import gametrack.back.seguranca.AutenticacaoException;
 import gametrack.back.seguranca.PermissaoException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -38,13 +39,13 @@ class JogoServiceTest {
             Map.of(ADMINISTRADOR_ID, Perfil.ADMINISTRADOR, 2, Perfil.USUARIO);
 
     private final JogoRepositoryFalso repositorioCadastro =
-            new JogoRepositoryFalso((t, g, d, a) -> List.of());
+            new JogoRepositoryFalso(filtro -> List.of());
     private final JogoService cadastro = new JogoService(
             repositorioCadastro, id -> Optional.ofNullable(PERFIS.get(id)));
 
     @Test
     void deveExigirUsuarioAutenticado() {
-        JogoService service = criarService((t, g, d, a) -> List.of());
+        JogoService service = criarService(filtro -> List.of());
 
         AutenticacaoException excecao = assertThrows(
                 AutenticacaoException.class,
@@ -55,7 +56,7 @@ class JogoServiceTest {
 
     @Test
     void deveListarJogosFiltradosQuandoEncontrados() {
-        JogoService service = criarService((t, g, d, a) -> List.of(HOLLOW_KNIGHT));
+        JogoService service = criarService(filtro -> List.of(HOLLOW_KNIGHT));
 
         List<JogoDTO> resultado = service.listarCatalogo(
                 10, new FiltroJogoDTO("Hollow", null, null, "2017"));
@@ -66,7 +67,7 @@ class JogoServiceTest {
 
     @Test
     void deveRetornarListaVaziaQuandoNenhumJogoForEncontrado() {
-        JogoService service = criarService((t, g, d, a) -> List.of());
+        JogoService service = criarService(filtro -> List.of());
 
         List<JogoDTO> resultado = service.listarCatalogo(
                 10, new FiltroJogoDTO("Inexistente", null, null, null));
@@ -76,7 +77,7 @@ class JogoServiceTest {
 
     @Test
     void deveRejeitarAnoNaoNumericoNoFiltro() {
-        JogoService service = criarService((t, g, d, a) -> List.of());
+        JogoService service = criarService(filtro -> List.of());
 
         NegocioException excecao = assertThrows(
                 NegocioException.class,
@@ -87,32 +88,30 @@ class JogoServiceTest {
 
     @Test
     void deveTratarFiltroNuloComoListagemCompleta() {
-        Object[] recebido = new Object[4];
-        JogoRepositoryFalso.Listagem repositorio = (titulo, genero, desenvolvedora, ano) -> {
-            recebido[0] = titulo;
-            recebido[3] = ano;
+        List<FiltroCatalogo> recebidos = new ArrayList<>();
+        JogoRepositoryFalso.Listagem repositorio = filtro -> {
+            recebidos.add(filtro);
             return List.of(HOLLOW_KNIGHT);
         };
 
         List<JogoDTO> resultado = criarService(repositorio).listarCatalogo(10, null);
 
         assertEquals(1, resultado.size());
-        assertNull(recebido[0]);
-        assertNull(recebido[3]);
+        assertEquals(new FiltroCatalogo(null, null, null, null), recebidos.get(0));
     }
 
     @Test
     void deveConverterAnoDoFiltroParaNumero() {
-        Object[] recebido = new Object[1];
-        JogoRepositoryFalso.Listagem repositorio = (titulo, genero, desenvolvedora, ano) -> {
-            recebido[0] = ano;
+        List<FiltroCatalogo> recebidos = new ArrayList<>();
+        JogoRepositoryFalso.Listagem repositorio = filtro -> {
+            recebidos.add(filtro);
             return List.of();
         };
 
         criarService(repositorio).listarCatalogo(
-                10, new FiltroJogoDTO(null, null, null, " 2011 "));
+                10, new FiltroJogoDTO("Hollow", null, null, " 2011 "));
 
-        assertEquals(2011, recebido[0]);
+        assertEquals(new FiltroCatalogo("Hollow", null, null, 2011), recebidos.get(0));
     }
 
     @Test

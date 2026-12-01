@@ -30,6 +30,7 @@ public class CaixaOpcoes extends JComboBox<String> {
     private static final int PREENCHIMENTO_HORIZONTAL = 12;
     private static final float TAMANHO_FONTE = 13f;
     private static final int METADE_SETA = 3;
+    private static final int PONTA_SETA = 2;
 
     /** Cria a caixa, sem opções. */
     public CaixaOpcoes() {
@@ -125,8 +126,8 @@ public class CaixaOpcoes extends JComboBox<String> {
             g2.setStroke(new BasicStroke(1.6f));
             int centroX = getWidth() / 2;
             int centroY = getHeight() / 2;
-            g2.drawLine(centroX - METADE_SETA, centroY - 1, centroX, centroY + 2);
-            g2.drawLine(centroX, centroY + 2, centroX + METADE_SETA, centroY - 1);
+            g2.drawLine(centroX - METADE_SETA, centroY - 1, centroX, centroY + PONTA_SETA);
+            g2.drawLine(centroX, centroY + PONTA_SETA, centroX + METADE_SETA, centroY - 1);
             g2.dispose();
         }
     }

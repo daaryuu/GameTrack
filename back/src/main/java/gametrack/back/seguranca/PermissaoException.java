@@ -3,7 +3,8 @@ package gametrack.back.seguranca;
 import gametrack.back.config.Mensagens;
 
 /**
- * Exceção lançada quando um usuário autenticado tenta uma operação exclusiva do administrador.
+ * Exceção lançada quando um usuário autenticado tenta uma operação exclusiva do
+ * administrador.
  *
  * @see RF003
  */

@@ -20,7 +20,6 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.util.List;
-import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -29,7 +28,6 @@ import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
-import javax.swing.SwingWorker;
 
 /**
  * Formulário de cadastro e de alteração de jogo do catálogo (I_JogoForm), usado só pelo
@@ -299,7 +297,14 @@ public class JogoFormView extends JPanel {
     private <T> void executar(String texto, Supplier<T> tarefa, Consumer<T> aoConcluir) {
         exibirMensagem(texto, Tema.TEXTO_SECUNDARIO);
         habilitarAcoes(false);
-        new Tarefa<>(tarefa, aoConcluir).execute();
+        // Os botões só voltam depois do resultado: o de salvar depende dos dados carregados.
+        new Tarefa<>(tarefa, resultado -> {
+            aoConcluir.accept(resultado);
+            habilitarAcoes(true);
+        }, causa -> {
+            tratarErro(causa);
+            habilitarAcoes(true);
+        }).execute();
     }
 
     private void habilitarAcoes(boolean habilitar) {
@@ -324,35 +329,5 @@ public class JogoFormView extends JPanel {
 
     /** Textos que mudam entre o cadastro e a alteração. */
     private record Textos(String titulo, String subtitulo, String dica, String botao) {
-    }
-
-    /** Executa uma operação fora da thread da interface, para a tela não travar. */
-    private class Tarefa<T> extends SwingWorker<T, Void> {
-
-        private final Supplier<T> operacao;
-        private final Consumer<T> aoConcluir;
-
-        Tarefa(Supplier<T> operacao, Consumer<T> aoConcluir) {
-            this.operacao = operacao;
-            this.aoConcluir = aoConcluir;
-        }
-
-        @Override
-        protected T doInBackground() {
-            return operacao.get();
-        }
-
-        @Override
-        protected void done() {
-            try {
-                aoConcluir.accept(get());
-            } catch (ExecutionException e) {
-                tratarErro(e.getCause());
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            } finally {
-                habilitarAcoes(true);
-            }
-        }
     }
 }

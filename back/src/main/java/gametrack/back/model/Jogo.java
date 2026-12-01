@@ -30,22 +30,47 @@ public class Jogo {
         this.ano = ano;
     }
 
+    /**
+     * Retorna o identificador no banco, nulo antes da gravação.
+     *
+     * @return identificador no banco, nulo antes da gravação
+     */
     public Integer getId() {
         return id;
     }
 
+    /**
+     * Retorna o título oficial do jogo.
+     *
+     * @return título oficial do jogo
+     */
     public String getTitulo() {
         return titulo;
     }
 
+    /**
+     * Retorna o gênero principal do jogo.
+     *
+     * @return gênero principal do jogo
+     */
     public String getGenero() {
         return genero;
     }
 
+    /**
+     * Retorna o estúdio ou empresa desenvolvedora.
+     *
+     * @return estúdio ou empresa desenvolvedora
+     */
     public String getDesenvolvedora() {
         return desenvolvedora;
     }
 
+    /**
+     * Retorna o ano de lançamento.
+     *
+     * @return ano de lançamento
+     */
     public int getAno() {
         return ano;
     }

@@ -128,6 +128,7 @@ class SessaoRoutesTest {
         return HttpClient.newHttpClient().send(requisicao, HttpResponse.BodyHandlers.ofString());
     }
 
+    /** Repositório com uma única conta, que pode simular falha do banco. */
     private static final class UsuarioRepositoryFalso implements UsuarioRepository {
 
         private final Usuario joao = new Usuario(7, "joão", "hash_senha1234");
