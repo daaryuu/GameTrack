@@ -64,9 +64,19 @@ public class CatalogoListaView extends JPanel {
     private static final int LARGURA_GENERO = 185;
     private static final int LARGURA_DESENVOLVEDORA = 165;
     private static final int LARGURA_ANO = 100;
+    // Pesos na divisão da largura que sobra entre as colunas de filtro.
+    private static final double PESO_TITULO = 3.2;
+    private static final double PESO_GENERO = 2.4;
+    private static final double PESO_DESENVOLVEDORA = 2.8;
+    private static final double PESO_ANO = 1.6;
+    private static final int COLUNA_BOTAO_FILTRAR = 4;
     private static final float TAMANHO_TITULO = 26f;
     private static final float TAMANHO_TEXTO = 13f;
     private static final float TAMANHO_LEGENDA = 12f;
+    private static final Font FONTE_TITULO = Tema.fonte(Font.BOLD, TAMANHO_TITULO);
+    private static final Font FONTE_DESTAQUE = Tema.fonte(Font.BOLD, TAMANHO_TEXTO);
+    private static final Font FONTE_TEXTO = Tema.fonte(Font.PLAIN, TAMANHO_TEXTO);
+    private static final Font FONTE_LEGENDA = Tema.fonte(Font.PLAIN, TAMANHO_LEGENDA);
 
     private final JogoCliente cliente;
     private final ModeloTabelaJogos modeloTabela = new ModeloTabelaJogos();
@@ -74,13 +84,13 @@ public class CatalogoListaView extends JPanel {
     private final CaixaOpcoes campoGenero = new CaixaOpcoes();
     private final CaixaOpcoes campoDesenvolvedora = new CaixaOpcoes();
     private final CaixaOpcoes campoAno = new CaixaOpcoes();
-    private final JLabel contagem = criarRotulo(" ", Font.BOLD, TAMANHO_TEXTO, Tema.TEXTO);
+    private final JLabel contagem = criarRotulo(" ", FONTE_DESTAQUE, Tema.TEXTO);
     private final JLabel mensagem =
-            criarRotulo(" ", Font.PLAIN, TAMANHO_TEXTO, Tema.SUCESSO);
+            criarRotulo(" ", FONTE_TEXTO, Tema.SUCESSO);
     private final JLabel rodapeEsquerdo =
-            criarRotulo(" ", Font.PLAIN, TAMANHO_LEGENDA, Tema.TEXTO_SECUNDARIO);
+            criarRotulo(" ", FONTE_LEGENDA, Tema.TEXTO_SECUNDARIO);
     private final JLabel rodapeDireito =
-            criarRotulo(" ", Font.PLAIN, TAMANHO_LEGENDA, Tema.TEXTO_SECUNDARIO);
+            criarRotulo(" ", FONTE_LEGENDA, Tema.TEXTO_SECUNDARIO);
     private final BotaoArredondado botaoBiblioteca =
             new BotaoArredondado("Minha biblioteca", Tema.FUNDO_BOTAO_SECUNDARIO);
     private final BotaoArredondado botaoAdicionar =
@@ -183,9 +193,9 @@ public class CatalogoListaView extends JPanel {
     private JPanel criarTextosDoCabecalho() {
         JPanel textos = criarPainelTransparente(null);
         textos.setLayout(new BoxLayout(textos, BoxLayout.Y_AXIS));
-        textos.add(criarRotulo(TITULO_TELA, Font.BOLD, TAMANHO_TITULO, Tema.TEXTO));
+        textos.add(criarRotulo(TITULO_TELA, FONTE_TITULO, Tema.TEXTO));
         textos.add(Box.createVerticalStrut(ESPACO_PEQUENO));
-        textos.add(criarRotulo(SUBTITULO_TELA, Font.PLAIN, TAMANHO_TEXTO,
+        textos.add(criarRotulo(SUBTITULO_TELA, FONTE_TEXTO,
                 Tema.TEXTO_SECUNDARIO));
         return textos;
     }
@@ -216,7 +226,7 @@ public class CatalogoListaView extends JPanel {
         BotaoLink limpar = new BotaoLink("Limpar filtros");
         limpar.addActionListener(evento -> limparFiltros());
         linha.setBorder(BorderFactory.createEmptyBorder(0, 0, ESPACO, 0));
-        linha.add(criarRotulo("Filtrar jogos", Font.BOLD, TAMANHO_TEXTO, Tema.TEXTO),
+        linha.add(criarRotulo("Filtrar jogos", FONTE_DESTAQUE, Tema.TEXTO),
                 BorderLayout.WEST);
         linha.add(limpar, BorderLayout.EAST);
         return linha;
@@ -225,11 +235,13 @@ public class CatalogoListaView extends JPanel {
     private JPanel criarGradeDeFiltros() {
         JPanel grade = criarPainelTransparente(new GridBagLayout());
         campoTitulo.addActionListener(evento -> aplicarFiltros());
-        adicionarColuna(grade, 0, new ColunaFiltro("Título", campoTitulo, LARGURA_TITULO, 3.2));
-        adicionarColuna(grade, 1, new ColunaFiltro("Gênero", campoGenero, LARGURA_GENERO, 2.4));
+        adicionarColuna(grade, 0, new ColunaFiltro("Título", campoTitulo,
+                LARGURA_TITULO, PESO_TITULO));
+        adicionarColuna(grade, 1, new ColunaFiltro("Gênero", campoGenero,
+                LARGURA_GENERO, PESO_GENERO));
         adicionarColuna(grade, 2, new ColunaFiltro("Desenvolvedora", campoDesenvolvedora,
-                LARGURA_DESENVOLVEDORA, 2.8));
-        adicionarColuna(grade, 3, new ColunaFiltro("Ano", campoAno, LARGURA_ANO, 1.6));
+                LARGURA_DESENVOLVEDORA, PESO_DESENVOLVEDORA));
+        adicionarColuna(grade, 3, new ColunaFiltro("Ano", campoAno, LARGURA_ANO, PESO_ANO));
         adicionarBotaoFiltrar(grade);
         return grade;
     }
@@ -237,7 +249,7 @@ public class CatalogoListaView extends JPanel {
     private void adicionarColuna(JPanel grade, int posicao, ColunaFiltro coluna) {
         GridBagConstraints rotulo = restricao(posicao, 0, coluna.peso());
         rotulo.insets = new Insets(0, 0, ESPACO_PEQUENO, ESPACO);
-        grade.add(criarRotulo(coluna.rotulo(), Font.PLAIN, TAMANHO_LEGENDA,
+        grade.add(criarRotulo(coluna.rotulo(), FONTE_LEGENDA,
                 Tema.TEXTO_SECUNDARIO), rotulo);
         coluna.campo().setPreferredSize(new Dimension(coluna.largura(), ALTURA_CAMPO));
         GridBagConstraints campo = restricao(posicao, 1, coluna.peso());
@@ -248,7 +260,7 @@ public class CatalogoListaView extends JPanel {
     private void adicionarBotaoFiltrar(JPanel grade) {
         BotaoArredondado botao = new BotaoArredondado("Filtrar", Tema.ROXO);
         botao.addActionListener(evento -> aplicarFiltros());
-        GridBagConstraints restricao = restricao(4, 1, 0);
+        GridBagConstraints restricao = restricao(COLUNA_BOTAO_FILTRAR, 1, 0);
         restricao.fill = GridBagConstraints.VERTICAL;
         grade.add(botao, restricao);
     }
@@ -380,9 +392,9 @@ public class CatalogoListaView extends JPanel {
         JOptionPane.showMessageDialog(this, texto, TITULO_ERRO, JOptionPane.ERROR_MESSAGE);
     }
 
-    private static JLabel criarRotulo(String texto, int estilo, float tamanho, Color cor) {
+    private static JLabel criarRotulo(String texto, Font fonte, Color cor) {
         JLabel rotulo = new JLabel(texto);
-        rotulo.setFont(Tema.fonte(estilo, tamanho));
+        rotulo.setFont(fonte);
         rotulo.setForeground(cor);
         return rotulo;
     }

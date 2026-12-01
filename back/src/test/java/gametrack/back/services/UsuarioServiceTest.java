@@ -190,6 +190,7 @@ public class UsuarioServiceTest {
                 () -> usuarioService.garantirAdministrador(() -> "1234567"));
     }
 
+    /** Repositório que guarda as contas em uma lista. */
     private static final class UsuarioRepositoryFalso implements UsuarioRepository {
 
         private final List<Usuario> usuarios = new ArrayList<>();

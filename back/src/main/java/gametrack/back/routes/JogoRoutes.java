@@ -22,9 +22,9 @@ import java.util.Map;
  * Em {@code /jogos}, o GET responde 200 com a lista (vazia quando nada atende ao filtro), e o
  * POST responde 201 quando o jogo é cadastrado. Em {@code /jogos/{id}}, o GET responde 200 com
  * o jogo, e o PUT e o DELETE, 200 quando ele é alterado ou excluído. POST, PUT e DELETE são
- * exclusivos do administrador. Os erros são 400 para dados inválidos, 401 sem autenticação, 403 sem permissão, 404 para jogo
- * inexistente, 405 para outros métodos e 500 para falhas no banco ou inesperadas, sempre como
- * {@code {"mensagem": "..."}}.
+ * exclusivos do administrador. Os erros são 400 para dados inválidos, 401 sem autenticação,
+ * 403 sem permissão, 404 para jogo inexistente, 405 para outros métodos e 500 para falhas no
+ * banco ou inesperadas, sempre como {@code {"mensagem": "..."}}.
  *
  * @see RF003
  * @see RF004

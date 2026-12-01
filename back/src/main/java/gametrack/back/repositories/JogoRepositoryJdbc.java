@@ -1,6 +1,7 @@
 package gametrack.back.repositories;
 
 import gametrack.back.config.Mensagens;
+import gametrack.back.model.FiltroCatalogo;
 import gametrack.back.model.Jogo;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -48,21 +49,16 @@ public class JogoRepositoryJdbc implements JogoRepository {
     /**
      * Executa a consulta filtrada no catálogo respeitando o timeout e o limite máximo de itens.
      *
-     * @param titulo trecho do título (opcional)
-     * @param genero trecho do gênero (opcional)
-     * @param desenvolvedora trecho da desenvolvedora (opcional)
-     * @param ano ano exato de lançamento (opcional)
+     * @param filtro critérios da consulta; os nulos não filtram
      * @return lista de jogos encontrados
      */
     @Override
-    public List<Jogo> listarComFiltros(
-            String titulo, String genero, String desenvolvedora, Integer ano) {
-        List<Object> parametros = new ArrayList<>();
-        String sql = montarConsultaSql(titulo, genero, desenvolvedora, ano, parametros);
+    public List<Jogo> listarComFiltros(FiltroCatalogo filtro) {
+        Consulta consulta = montarConsulta(filtro);
 
-        try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
+        try (PreparedStatement stmt = conexao.prepareStatement(consulta.sql().toString())) {
             stmt.setQueryTimeout(Mensagens.TIMEOUT_BANCO_SEGUNDOS);
-            preencherParametros(stmt, parametros);
+            preencherParametros(stmt, consulta.parametros());
             return lerResultados(stmt);
         } catch (SQLException e) {
             throw new PersistenciaException(e);
@@ -140,31 +136,18 @@ public class JogoRepositoryJdbc implements JogoRepository {
         }
     }
 
-    private String montarConsultaSql(
-            String titulo,
-            String genero,
-            String desenvolvedora,
-            Integer ano,
-            List<Object> parametros) {
-        StringBuilder sql = new StringBuilder(SQL_BASE_LISTAGEM);
-        adicionarFiltroTexto(sql, parametros, "titulo", titulo);
-        adicionarFiltroTexto(sql, parametros, "genero", genero);
-        adicionarFiltroTexto(sql, parametros, "desenvolvedora", desenvolvedora);
-        if (ano != null) {
-            sql.append(" AND ano = ?");
-            parametros.add(ano);
+    private Consulta montarConsulta(FiltroCatalogo filtro) {
+        Consulta consulta = new Consulta(new StringBuilder(SQL_BASE_LISTAGEM), new ArrayList<>());
+        consulta.filtrarPorTrecho("titulo", filtro.titulo());
+        consulta.filtrarPorTrecho("genero", filtro.genero());
+        consulta.filtrarPorTrecho("desenvolvedora", filtro.desenvolvedora());
+        if (filtro.ano() != null) {
+            consulta.sql().append(" AND ano = ?");
+            consulta.parametros().add(filtro.ano());
         }
-        sql.append(CLAUSULA_ORDEM_LIMITE);
-        parametros.add(Mensagens.LIMITE_MAXIMO_CATALOGO);
-        return sql.toString();
-    }
-
-    private void adicionarFiltroTexto(
-            StringBuilder sql, List<Object> parametros, String coluna, String valor) {
-        if (valor != null && !valor.isBlank()) {
-            sql.append(" AND LOWER(").append(coluna).append(") LIKE LOWER(?)");
-            parametros.add("%" + valor.trim() + "%");
-        }
+        consulta.sql().append(CLAUSULA_ORDEM_LIMITE);
+        consulta.parametros().add(Mensagens.LIMITE_MAXIMO_CATALOGO);
+        return consulta;
     }
 
     private void preencherParametros(PreparedStatement stmt, List<Object> parametros)
@@ -191,5 +174,19 @@ public class JogoRepositoryJdbc implements JogoRepository {
                 rs.getString("genero"),
                 rs.getString("desenvolvedora"),
                 rs.getInt("ano"));
+    }
+
+    /**
+     * SQL da listagem em montagem e os valores dos seus parâmetros, na mesma ordem dos
+     * {@code ?}. Os valores nunca entram no texto do SQL (regra C9).
+     */
+    private record Consulta(StringBuilder sql, List<Object> parametros) {
+
+        void filtrarPorTrecho(String coluna, String valor) {
+            if (valor != null && !valor.isBlank()) {
+                sql.append(" AND LOWER(").append(coluna).append(") LIKE LOWER(?)");
+                parametros.add("%" + valor.trim() + "%");
+            }
+        }
     }
 }

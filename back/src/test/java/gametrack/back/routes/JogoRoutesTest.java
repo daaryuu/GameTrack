@@ -56,7 +56,7 @@ class JogoRoutesTest {
 
     @Test
     void deveResponder200ComListaDeJogos() throws Exception {
-        iniciar((t, g, d, a) -> List.of(PORTAL), credencial -> 1);
+        iniciar(filtro -> List.of(PORTAL), credencial -> 1);
 
         HttpResponse<String> resposta = get("/jogos");
 
@@ -66,7 +66,7 @@ class JogoRoutesTest {
 
     @Test
     void deveResponder200ComListaVaziaQuandoNadaAtendeAoFiltro() throws Exception {
-        iniciar((t, g, d, a) -> List.of(), credencial -> 1);
+        iniciar(filtro -> List.of(), credencial -> 1);
 
         HttpResponse<String> resposta = get("/jogos?titulo=zzz");
 
@@ -76,7 +76,7 @@ class JogoRoutesTest {
 
     @Test
     void deveResponder400ParaAnoNaoNumerico() throws Exception {
-        iniciar((t, g, d, a) -> List.of(), credencial -> 1);
+        iniciar(filtro -> List.of(), credencial -> 1);
 
         HttpResponse<String> resposta = get("/jogos?ano=abc");
 
@@ -86,7 +86,7 @@ class JogoRoutesTest {
 
     @Test
     void deveResponder401SemAutenticacao() throws Exception {
-        iniciar((t, g, d, a) -> List.of(), credencial -> {
+        iniciar(filtro -> List.of(), credencial -> {
             throw new AutenticacaoException();
         });
 
@@ -100,7 +100,7 @@ class JogoRoutesTest {
     void deveExigirOTokenDeUmaSessaoAberta() throws Exception {
         SessoesEmMemoria sessoes =
                 new SessoesEmMemoria(Duration.ofMinutes(30), Clock.systemUTC());
-        iniciar((t, g, d, a) -> List.of(PORTAL), sessoes);
+        iniciar(filtro -> List.of(PORTAL), sessoes);
 
         assertEquals(401, get("/jogos").statusCode());
         assertEquals(401, getComCredencial("Bearer inventado").statusCode());
@@ -109,7 +109,7 @@ class JogoRoutesTest {
 
     @Test
     void deveResponder201QuandoOAdministradorCadastraUmJogo() throws Exception {
-        iniciar((t, g, d, a) -> List.of(), credencial -> ADMINISTRADOR_ID);
+        iniciar(filtro -> List.of(), credencial -> ADMINISTRADOR_ID);
 
         HttpResponse<String> resposta = post(JOGO_VALIDO);
 
@@ -120,7 +120,7 @@ class JogoRoutesTest {
 
     @Test
     void deveResponder403QuandoUmUsuarioComumCadastraUmJogo() throws Exception {
-        iniciar((t, g, d, a) -> List.of(), credencial -> 2);
+        iniciar(filtro -> List.of(), credencial -> 2);
 
         HttpResponse<String> resposta = post(JOGO_VALIDO);
 
@@ -131,7 +131,7 @@ class JogoRoutesTest {
 
     @Test
     void deveResponder401NoCadastroSemAutenticacao() throws Exception {
-        iniciar((t, g, d, a) -> List.of(), credencial -> {
+        iniciar(filtro -> List.of(), credencial -> {
             throw new AutenticacaoException();
         });
 
@@ -141,7 +141,7 @@ class JogoRoutesTest {
 
     @Test
     void deveResponder400ParaDadosInvalidosNoCadastro() throws Exception {
-        iniciar((t, g, d, a) -> List.of(), credencial -> ADMINISTRADOR_ID);
+        iniciar(filtro -> List.of(), credencial -> ADMINISTRADOR_ID);
 
         assertTrue(post("").body().contains(Mensagens.JOGO_DADOS_NAO_INFORMADOS));
         assertTrue(post("{\"titulo\":").body().contains(Mensagens.CORPO_INVALIDO));
@@ -152,7 +152,7 @@ class JogoRoutesTest {
 
     @Test
     void deveBuscarUmJogoPorId() throws Exception {
-        iniciar((t, g, d, a) -> List.of(), credencial -> 2);
+        iniciar(filtro -> List.of(), credencial -> 2);
         repositorio.definirGravado(PORTAL);
 
         HttpResponse<String> resposta = get("/jogos/5");
@@ -163,7 +163,7 @@ class JogoRoutesTest {
 
     @Test
     void deveResponder404ParaJogoInexistente() throws Exception {
-        iniciar((t, g, d, a) -> List.of(), credencial -> ADMINISTRADOR_ID);
+        iniciar(filtro -> List.of(), credencial -> ADMINISTRADOR_ID);
 
         for (String caminho : List.of(
                 "/jogos/99", "/jogos/abc", "/jogos/", "/jogos/5/x", "/jogos/99999999999")) {
@@ -175,7 +175,7 @@ class JogoRoutesTest {
 
     @Test
     void deveAlterarUmJogoIgnorandoOIdDoCorpo() throws Exception {
-        iniciar((t, g, d, a) -> List.of(), credencial -> ADMINISTRADOR_ID);
+        iniciar(filtro -> List.of(), credencial -> ADMINISTRADOR_ID);
         repositorio.definirGravado(PORTAL);
 
         HttpResponse<String> resposta =
@@ -188,7 +188,7 @@ class JogoRoutesTest {
 
     @Test
     void deveRecusarAlteracaoSemPermissaoOuComDadosInvalidos() throws Exception {
-        iniciar((t, g, d, a) -> List.of(),
+        iniciar(filtro -> List.of(),
                 credencial -> credencial == null ? ADMINISTRADOR_ID : 2);
         repositorio.definirGravado(PORTAL);
 
@@ -203,7 +203,7 @@ class JogoRoutesTest {
 
     @Test
     void deveExigirAutenticacaoNasRotasDeUmJogo() throws Exception {
-        iniciar((t, g, d, a) -> List.of(), credencial -> {
+        iniciar(filtro -> List.of(), credencial -> {
             throw new AutenticacaoException();
         });
 
@@ -213,7 +213,7 @@ class JogoRoutesTest {
 
     @Test
     void deveExcluirUmJogo() throws Exception {
-        iniciar((t, g, d, a) -> List.of(), credencial -> ADMINISTRADOR_ID);
+        iniciar(filtro -> List.of(), credencial -> ADMINISTRADOR_ID);
         repositorio.definirGravado(PORTAL);
 
         HttpResponse<String> resposta = delete("/jogos/5");
@@ -227,7 +227,7 @@ class JogoRoutesTest {
 
     @Test
     void deveRecusarExclusaoPorUsuarioComum() throws Exception {
-        iniciar((t, g, d, a) -> List.of(), credencial -> 2);
+        iniciar(filtro -> List.of(), credencial -> 2);
         repositorio.definirGravado(PORTAL);
 
         assertEquals(403, delete("/jogos/5").statusCode());
@@ -236,7 +236,7 @@ class JogoRoutesTest {
 
     @Test
     void deveExigirAutenticacaoNaExclusao() throws Exception {
-        iniciar((t, g, d, a) -> List.of(), credencial -> {
+        iniciar(filtro -> List.of(), credencial -> {
             throw new AutenticacaoException();
         });
 
@@ -245,7 +245,7 @@ class JogoRoutesTest {
 
     @Test
     void deveResponder405ParaOutrosMetodosEmUmJogo()throws Exception {
-        iniciar((t, g, d, a) -> List.of(), credencial -> ADMINISTRADOR_ID);
+        iniciar(filtro -> List.of(), credencial -> ADMINISTRADOR_ID);
 
         assertEquals(405, enviar(HttpRequest.newBuilder(uri("/jogos/5"))
                 .POST(HttpRequest.BodyPublishers.noBody()).build()).statusCode());
@@ -253,7 +253,7 @@ class JogoRoutesTest {
 
     @Test
     void deveResponder405ParaOutrosMetodos() throws Exception {
-        iniciar((t, g, d, a) -> List.of(), credencial -> 1);
+        iniciar(filtro -> List.of(), credencial -> 1);
         HttpRequest requisicao = HttpRequest.newBuilder(uri("/jogos"))
                 .method("PATCH", HttpRequest.BodyPublishers.noBody())
                 .build();
@@ -266,7 +266,7 @@ class JogoRoutesTest {
 
     @Test
     void deveResponder500ComMensagemDoBancoQuandoAConsultaFalha() throws Exception {
-        iniciar((t, g, d, a) -> {
+        iniciar(filtro -> {
             throw new PersistenciaException(new RuntimeException("sem conexão"));
         }, credencial -> 1);
 
@@ -278,7 +278,7 @@ class JogoRoutesTest {
 
     @Test
     void deveResponder500ParaErroInesperado() throws Exception {
-        iniciar((t, g, d, a) -> {
+        iniciar(filtro -> {
             throw new IllegalStateException("falha qualquer");
         }, credencial -> 1);
 

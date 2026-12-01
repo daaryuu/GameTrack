@@ -196,6 +196,7 @@ public class TabelaJogos extends JTable {
     private static class BarraRolagemEscura extends BasicScrollBarUI {
 
         private static final int ARCO = 8;
+        private static final int MARGEM_BARRA = 2;
 
         @Override
         protected void configureScrollBarColors() {
@@ -223,7 +224,8 @@ public class TabelaJogos extends JTable {
         protected void paintThumb(Graphics grafico, JComponent componente, Rectangle area) {
             Graphics2D g2 = Tema.suavizar(grafico);
             g2.setColor(thumbColor);
-            g2.fill(new RoundRectangle2D.Float(area.x + 2, area.y, area.width - 4, area.height,
+            float largura = area.width - 2 * MARGEM_BARRA;
+            g2.fill(new RoundRectangle2D.Float(area.x + MARGEM_BARRA, area.y, largura, area.height,
                     ARCO, ARCO));
             g2.dispose();
         }

@@ -124,6 +124,7 @@ class UsuarioRoutesTest {
         return HttpClient.newHttpClient().send(requisicao, HttpResponse.BodyHandlers.ofString());
     }
 
+    /** Repositório que guarda a conta inserida e pode simular apelido em uso ou falha do banco. */
     private static final class UsuarioRepositoryFalso implements UsuarioRepository {
 
         private boolean apelidoEmUso;

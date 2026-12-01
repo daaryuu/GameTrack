@@ -73,6 +73,7 @@ final class RespostaHttp {
         }
     }
 
+    /** Corpo das respostas de mensagem, como {@code {"mensagem": "..."}}. */
     private record RespostaMensagem(String mensagem) {
     }
 }

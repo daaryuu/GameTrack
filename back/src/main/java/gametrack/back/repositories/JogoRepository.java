@@ -1,5 +1,6 @@
 package gametrack.back.repositories;
 
+import gametrack.back.model.FiltroCatalogo;
 import gametrack.back.model.Jogo;
 import java.util.List;
 import java.util.Optional;
@@ -19,13 +20,11 @@ public interface JogoRepository {
     /**
      * Consulta os jogos do catálogo aplicando os filtros informados, limitado a 500 registros.
      *
-     * @param titulo filtro parcial por título (pode ser nulo)
-     * @param genero filtro parcial por gênero (pode ser nulo)
-     * @param desenvolvedora filtro parcial por desenvolvedora (pode ser nulo)
-     * @param ano filtro exato por ano de lançamento (pode ser nulo)
+     * @param filtro critérios da consulta; os textos filtram por trecho, e o ano, pelo valor
+     *     exato
      * @return lista de jogos compatíveis ordenada por título
      */
-    List<Jogo> listarComFiltros(String titulo, String genero, String desenvolvedora, Integer ano);
+    List<Jogo> listarComFiltros(FiltroCatalogo filtro);
 
     /**
      * Insere um jogo no catálogo.

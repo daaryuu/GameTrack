@@ -1,5 +1,6 @@
 package gametrack.back.repositories;
 
+import gametrack.back.model.FiltroCatalogo;
 import gametrack.back.model.Jogo;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,9 +35,8 @@ public class JogoRepositoryFalso implements JogoRepository {
     }
 
     @Override
-    public List<Jogo> listarComFiltros(
-            String titulo, String genero, String desenvolvedora, Integer ano) {
-        return listagem.listar(titulo, genero, desenvolvedora, ano);
+    public List<Jogo> listarComFiltros(FiltroCatalogo filtro) {
+        return listagem.listar(filtro);
     }
 
     @Override
@@ -83,12 +83,9 @@ public class JogoRepositoryFalso implements JogoRepository {
         /**
          * Lista os jogos.
          *
-         * @param titulo filtro por título
-         * @param genero filtro por gênero
-         * @param desenvolvedora filtro por desenvolvedora
-         * @param ano filtro por ano
+         * @param filtro critérios recebidos pelo repositório
          * @return jogos encontrados
          */
-        List<Jogo> listar(String titulo, String genero, String desenvolvedora, Integer ano);
+        List<Jogo> listar(FiltroCatalogo filtro);
     }
 }

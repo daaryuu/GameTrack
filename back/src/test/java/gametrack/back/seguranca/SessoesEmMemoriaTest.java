@@ -67,6 +67,7 @@ class SessoesEmMemoriaTest {
                 () -> sessoes.exigirUsuarioAutenticado(credencial));
     }
 
+    /** Relógio controlado pelo teste, para simular a passagem do tempo. */
     private static final class RelogioFalso extends Clock {
 
         private Instant agora = Instant.parse("2026-11-25T12:00:00Z");
