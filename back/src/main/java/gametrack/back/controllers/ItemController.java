@@ -2,6 +2,7 @@ package gametrack.back.controllers;
 
 import gametrack.back.config.Mensagens;
 import gametrack.back.model.AlteracaoItemDTO;
+import gametrack.back.model.AplicacaoCategoriaDTO;
 import gametrack.back.model.FiltroItemDTO;
 import gametrack.back.model.ItemDTO;
 import gametrack.back.model.NovoItemDTO;
@@ -15,6 +16,7 @@ import java.util.List;
  * @see RF008
  * @see RF009
  * @see RF010
+ * @see RF011.1
  */
 public class ItemController {
 
@@ -74,6 +76,21 @@ public class ItemController {
     public String alterarItem(Integer usuarioId, int itemId, AlteracaoItemDTO dados) {
         itemService.alterar(usuarioId, itemId, dados);
         return Mensagens.ITEM_ALTERADO_SUCESSO;
+    }
+
+    /**
+     * Processa a solicitação de aplicar ou tirar a categoria de um item.
+     *
+     * @param usuarioId identificador do usuário autenticado
+     * @param itemId identificador do item
+     * @param dados categoria escolhida pelo cliente; nula tira a categoria
+     * @return mensagem de sucesso, que diz se a categoria foi aplicada ou removida
+     */
+    public String aplicarCategoria(Integer usuarioId, int itemId, AplicacaoCategoriaDTO dados) {
+        itemService.aplicarCategoria(usuarioId, itemId, dados);
+        return dados.categoriaId() == null
+                ? Mensagens.CATEGORIA_REMOVIDA_SUCESSO
+                : Mensagens.CATEGORIA_APLICADA_SUCESSO;
     }
 
     /**

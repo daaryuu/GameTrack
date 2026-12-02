@@ -1,11 +1,15 @@
 package gametrack.back.services;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import gametrack.back.config.Mensagens;
 import gametrack.back.model.AlteracaoItemDTO;
+import gametrack.back.model.AplicacaoCategoriaDTO;
+import gametrack.back.model.Categoria;
+import gametrack.back.model.CategoriaDTO;
 import gametrack.back.model.FiltroBiblioteca;
 import gametrack.back.model.FiltroItemDTO;
 import gametrack.back.model.ItemBiblioteca;
@@ -14,6 +18,7 @@ import gametrack.back.model.Jogo;
 import gametrack.back.model.NovoItemDTO;
 import gametrack.back.model.Plataforma;
 import gametrack.back.model.Status;
+import gametrack.back.repositories.CategoriaRepositoryFalso;
 import gametrack.back.repositories.ItemRepositoryFalso;
 import gametrack.back.repositories.JogoRepositoryFalso;
 import gametrack.back.seguranca.AutenticacaoException;
@@ -29,6 +34,7 @@ import org.junit.jupiter.api.function.Executable;
  * @see RF008
  * @see RF009
  * @see RF010
+ * @see RF011.1
  */
 class ItemServiceTest {
 
@@ -38,7 +44,8 @@ class ItemServiceTest {
 
     private final ItemRepositoryFalso itens = new ItemRepositoryFalso();
     private final JogoRepositoryFalso jogos = new JogoRepositoryFalso(filtro -> List.of());
-    private final ItemService service = new ItemService(itens, jogos);
+    private final CategoriaRepositoryFalso categorias = new CategoriaRepositoryFalso();
+    private final ItemService service = new ItemService(itens, jogos, categorias);
 
     @BeforeEach
     void cadastrarJogoNoCatalogo() {
@@ -154,8 +161,38 @@ class ItemServiceTest {
     }
 
     @Test
+    void deveAplicarETirarACategoriaDoItem() {
+        service.cadastrar(DONO, new NovoItemDTO(3, "PC"));
+        categorias.inserir(new Categoria(null, DONO, "Coop"));
+
+        service.aplicarCategoria(DONO, 1, new AplicacaoCategoriaDTO(1));
+        assertEquals(new CategoriaDTO(1, "Coop"), service.buscarPorId(DONO, 1).categoria());
+
+        service.aplicarCategoria(DONO, 1, new AplicacaoCategoriaDTO(null));
+        assertNull(service.buscarPorId(DONO, 1).categoria());
+    }
+
+    @Test
+    void deveAplicarSoCategoriaDoDonoDoItem() {
+        service.cadastrar(DONO, new NovoItemDTO(3, "PC"));
+        categorias.inserir(new Categoria(null, OUTRO_USUARIO, "Coop"));
+
+        NaoEncontradoException erro = assertThrows(NaoEncontradoException.class,
+                () -> service.aplicarCategoria(DONO, 1, new AplicacaoCategoriaDTO(1)));
+        assertEquals(Mensagens.CATEGORIA_NAO_ENCONTRADA, erro.getMessage());
+        assertThrows(NaoEncontradoException.class,
+                () -> service.aplicarCategoria(DONO, 1, new AplicacaoCategoriaDTO(99)));
+        assertThrows(NaoEncontradoException.class, () -> service.aplicarCategoria(
+                OUTRO_USUARIO, 1, new AplicacaoCategoriaDTO(1)));
+        conferirRecusa(() -> service.aplicarCategoria(DONO, 1, null), Mensagens.CORPO_INVALIDO);
+        assertNull(service.buscarPorId(DONO, 1).categoria());
+    }
+
+    @Test
     void deveExigirUsuarioAutenticado() {
         assertThrows(AutenticacaoException.class, () -> service.listar(null, null));
+        assertThrows(AutenticacaoException.class,
+                () -> service.aplicarCategoria(null, 1, new AplicacaoCategoriaDTO(null)));
         assertThrows(AutenticacaoException.class,
                 () -> service.cadastrar(0, new NovoItemDTO(3, "PC")));
     }

@@ -1,12 +1,13 @@
 package gametrack.back.model;
 
 /**
- * Item da biblioteca: liga um usuário a um jogo do catálogo e guarda a plataforma, o status e
- * o tempo jogado.
+ * Item da biblioteca: liga um usuário a um jogo do catálogo e guarda a plataforma, o status,
+ * o tempo jogado e a categoria.
  *
  * @see RF007
  * @see RF008
  * @see RF009
+ * @see RF011.1
  */
 public class ItemBiblioteca {
 
@@ -16,6 +17,7 @@ public class ItemBiblioteca {
     private Plataforma plataforma;
     private Status status = Status.BACKLOG;
     private int tempoJogadoMin;
+    private Categoria categoria;
 
     /**
      * Constrói o item, com status {@link Status#BACKLOG} e nenhum minuto jogado.
@@ -109,5 +111,24 @@ public class ItemBiblioteca {
      */
     public void setTempoJogadoMin(int tempoJogadoMin) {
         this.tempoJogadoMin = tempoJogadoMin;
+    }
+
+    /**
+     * Retorna a categoria aplicada ao item.
+     *
+     * @return categoria do dono, ou nulo se o item não tiver categoria
+     */
+    public Categoria getCategoria() {
+        return categoria;
+    }
+
+    /**
+     * Define a categoria do item.
+     *
+     * @param categoria categoria do dono, ou nulo para tirar a categoria
+     * @see RF011.1
+     */
+    public void setCategoria(Categoria categoria) {
+        this.categoria = categoria;
     }
 }

@@ -60,7 +60,7 @@ public interface ItemRepository {
     void inserir(ItemBiblioteca item);
 
     /**
-     * Grava o status e o tempo jogado do item.
+     * Grava o status, o tempo jogado e a categoria do item.
      *
      * @param item item já validado, com identificador
      * @return verdadeiro se o item existia

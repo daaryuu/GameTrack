@@ -19,8 +19,6 @@ import java.util.Optional;
  */
 public class UsuarioRepositoryJdbc implements UsuarioRepository, PerfilRepository {
 
-    /** Código do MySQL para violação de chave única (ER_DUP_ENTRY). */
-    private static final int ERRO_CHAVE_DUPLICADA = 1062;
     private static final String SQL_EXISTE_APELIDO =
             "SELECT 1 FROM Usuario WHERE apelido = ? LIMIT 1";
     private static final String SQL_BUSCAR_POR_APELIDO =
@@ -121,14 +119,8 @@ public class UsuarioRepositoryJdbc implements UsuarioRepository, PerfilRepositor
             usuario.setId(extrairIdGerado(stmt));
             return usuario;
         } catch (SQLException e) {
-            throw converterErroDeInsercao(e);
+            throw ConsultaSql.converterFalha(e);
         }
-    }
-
-    private PersistenciaException converterErroDeInsercao(SQLException erro) {
-        return erro.getErrorCode() == ERRO_CHAVE_DUPLICADA
-                ? new RegistroDuplicadoException(erro)
-                : new PersistenciaException(erro);
     }
 
     private void configurarParametrosInsercao(PreparedStatement stmt, Usuario usuario)

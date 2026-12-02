@@ -5,6 +5,7 @@ import com.sun.net.httpserver.HttpServer;
 import gametrack.back.config.Mensagens;
 import gametrack.back.controllers.ItemController;
 import gametrack.back.model.AlteracaoItemDTO;
+import gametrack.back.model.AplicacaoCategoriaDTO;
 import gametrack.back.model.FiltroItemDTO;
 import gametrack.back.model.ItemDTO;
 import gametrack.back.model.NovoItemDTO;
@@ -18,20 +19,23 @@ import java.util.Map;
  * Em {@code /itens}, o GET responde 200 com a lista, filtrada por {@code plataforma},
  * {@code genero} e {@code status}, e o POST responde 201 quando o item é cadastrado. Em
  * {@code /itens/{id}}, o GET responde 200 com o item, e o PUT e o DELETE, 200 quando ele é
- * alterado ou excluído. Os erros são 400 para dados inválidos, 401 sem autenticação, 404 para
- * item ou jogo inexistente, 405 para outros métodos e 500 para falhas no banco ou
- * inesperadas, sempre como {@code {"mensagem": "..."}}.
+ * alterado ou excluído. Em {@code /itens/{id}/categoria}, o PUT responde 200 quando a categoria
+ * é aplicada ou retirada. Os erros são 400 para dados inválidos, 401 sem autenticação, 404
+ * para item, jogo ou categoria inexistente, 405 para outros métodos e 500 para falhas no banco
+ * ou inesperadas, sempre como {@code {"mensagem": "..."}}.
  *
  * @see RF007
  * @see RF008
  * @see RF009
  * @see RF010
+ * @see RF011.1
  * @see RNF003
  */
 public class ItemRoutes {
 
     private static final String CAMINHO_ITENS = "/itens";
     private static final String CAMINHO_ITEM = "/itens/";
+    private static final String SUFIXO_CATEGORIA = "/categoria";
     private static final String METODO_GET = "GET";
     private static final String METODO_POST = "POST";
     private static final String METODO_PUT = "PUT";
@@ -78,12 +82,28 @@ public class ItemRoutes {
     }
 
     private void tratarItem(HttpExchange troca) throws IOException {
+        if (troca.getRequestURI().getPath().endsWith(SUFIXO_CATEGORIA)) {
+            tratarCategoriaDoItem(troca);
+            return;
+        }
         try {
             switch (troca.getRequestMethod()) {
                 case METODO_GET -> buscarItem(troca);
                 case METODO_PUT -> alterarItem(troca);
                 case METODO_DELETE -> excluirItem(troca);
                 default -> recusarMetodo(troca);
+            }
+        } catch (RuntimeException e) {
+            RespostaHttp.enviarFalha(troca, e);
+        }
+    }
+
+    private void tratarCategoriaDoItem(HttpExchange troca) throws IOException {
+        try {
+            if (METODO_PUT.equals(troca.getRequestMethod())) {
+                aplicarCategoria(troca);
+            } else {
+                recusarMetodo(troca);
             }
         } catch (RuntimeException e) {
             RespostaHttp.enviarFalha(troca, e);
@@ -128,8 +148,26 @@ public class ItemRoutes {
         RespostaHttp.enviarMensagem(troca, RespostaHttp.STATUS_OK, mensagem);
     }
 
+    private void aplicarCategoria(HttpExchange troca) throws IOException {
+        Integer usuarioId = exigirUsuario(troca);
+        String mensagem = itemController.aplicarCategoria(usuarioId, extrairIdDaCategoria(troca),
+                RequisicaoJson.ler(troca, AplicacaoCategoriaDTO.class));
+        RespostaHttp.enviarMensagem(troca, RespostaHttp.STATUS_OK, mensagem);
+    }
+
     private int extrairId(HttpExchange troca) {
         return ParametrosHttp.idNoCaminho(troca, CAMINHO_ITEM, Mensagens.ITEM_NAO_ENCONTRADO);
+    }
+
+    /** Lê o {@code 5} de {@code /itens/5/categoria}. */
+    private int extrairIdDaCategoria(HttpExchange troca) {
+        String caminho = troca.getRequestURI().getPath();
+        int fim = caminho.length() - SUFIXO_CATEGORIA.length();
+        // Em /itens/categoria não sobra trecho para o identificador.
+        String trecho = fim > CAMINHO_ITEM.length()
+                ? caminho.substring(CAMINHO_ITEM.length(), fim)
+                : "";
+        return ParametrosHttp.idNoTrecho(trecho, Mensagens.ITEM_NAO_ENCONTRADO);
     }
 
     private Integer exigirUsuario(HttpExchange troca) {

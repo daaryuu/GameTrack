@@ -1,6 +1,7 @@
 package gametrack.back.repositories;
 
 import gametrack.back.config.Mensagens;
+import gametrack.back.model.Categoria;
 import gametrack.back.model.FiltroBiblioteca;
 import gametrack.back.model.ItemBiblioteca;
 import gametrack.back.model.Jogo;
@@ -14,12 +15,13 @@ import java.util.Optional;
 
 /**
  * Implementação JDBC do repositório de itens para MySQL. As consultas juntam o item ao jogo
- * do catálogo.
+ * do catálogo e à categoria, quando houver.
  *
  * @see RF007
  * @see RF008
  * @see RF009
  * @see RF010
+ * @see RF011.1
  * @see RNF003
  * @see RNF004
  */
@@ -27,8 +29,10 @@ public class ItemRepositoryJdbc implements ItemRepository {
 
     private static final String SQL_BASE_CONSULTA =
             "SELECT i.id, i.usuario_id, i.plataforma, i.status, i.tempo_jogado_min,"
-                    + " j.id AS jogo_id, j.titulo, j.genero, j.desenvolvedora, j.ano"
-                    + " FROM ItemBiblioteca i JOIN Jogo j ON j.id = i.jogo_id WHERE 1 = 1";
+                    + " j.id AS jogo_id, j.titulo, j.genero, j.desenvolvedora, j.ano,"
+                    + " c.id AS categoria_id, c.nome AS categoria_nome"
+                    + " FROM ItemBiblioteca i JOIN Jogo j ON j.id = i.jogo_id"
+                    + " LEFT JOIN Categoria c ON c.id = i.categoria_id WHERE 1 = 1";
     private static final String CLAUSULA_ORDEM_LIMITE =
             " ORDER BY j.titulo ASC, i.plataforma ASC LIMIT ?";
     private static final String SQL_BUSCAR_POR_ID = SQL_BASE_CONSULTA + " AND i.id = ?";
@@ -39,7 +43,8 @@ public class ItemRepositoryJdbc implements ItemRepository {
     private static final String SQL_INSERIR = "INSERT INTO ItemBiblioteca"
             + " (usuario_id, jogo_id, plataforma, status, tempo_jogado_min) VALUES (?, ?, ?, ?, ?)";
     private static final String SQL_ATUALIZAR =
-            "UPDATE ItemBiblioteca SET status = ?, tempo_jogado_min = ? WHERE id = ?";
+            "UPDATE ItemBiblioteca SET status = ?, tempo_jogado_min = ?, categoria_id = ?"
+                    + " WHERE id = ?";
     private static final String SQL_EXCLUIR = "DELETE FROM ItemBiblioteca WHERE id = ?";
 
     private final Connection conexao;
@@ -122,16 +127,17 @@ public class ItemRepositoryJdbc implements ItemRepository {
     }
 
     /**
-     * Grava o status e o tempo jogado. O driver conta as linhas encontradas, então salvar os
-     * mesmos dados também conta como atualização.
+     * Grava o status, o tempo jogado e a categoria. O driver conta as linhas encontradas, então
+     * salvar os mesmos dados também conta como atualização.
      *
      * @param item item já validado, com identificador
      * @return verdadeiro se o item existia
      */
     @Override
     public boolean atualizar(ItemBiblioteca item) {
+        Integer categoriaId = item.getCategoria() == null ? null : item.getCategoria().id();
         return ConsultaSql.comValores(SQL_ATUALIZAR, item.getStatus().name(),
-                item.getTempoJogadoMin(), item.getId()).executar(conexao) > 0;
+                item.getTempoJogadoMin(), categoriaId, item.getId()).executar(conexao) > 0;
     }
 
     /**
@@ -156,6 +162,15 @@ public class ItemRepositoryJdbc implements ItemRepository {
         item.setPlataforma(Plataforma.valueOf(rs.getString("plataforma")));
         item.setStatus(Status.valueOf(rs.getString("status")));
         item.setTempoJogadoMin(rs.getInt("tempo_jogado_min"));
+        item.setCategoria(lerCategoria(rs, item.getUsuarioId()));
         return item;
+    }
+
+    /** Lê a categoria da linha; o LEFT JOIN traz a coluna nula quando o item não tem uma. */
+    private static Categoria lerCategoria(ResultSet rs, int usuarioId) throws SQLException {
+        int categoriaId = rs.getInt("categoria_id");
+        return rs.wasNull()
+                ? null
+                : new Categoria(categoriaId, usuarioId, rs.getString("categoria_nome"));
     }
 }

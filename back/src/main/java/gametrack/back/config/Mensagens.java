@@ -26,6 +26,7 @@ public final class Mensagens {
     public static final String APELIDO_ADMINISTRADOR = "admin";
     /** Uma sessão de jogo informada de uma vez vai até 24 horas. */
     public static final int MINUTOS_MAXIMOS_SESSAO = 1440;
+    public static final int TAMANHO_MAXIMO_NOME_CATEGORIA = 40;
 
     public static final String CONTA_CADASTRADA_SUCESSO = "Conta cadastrada com sucesso!";
     public static final String SENHA_NAO_INFORMADA = "Informe a senha!";
@@ -70,6 +71,14 @@ public final class Mensagens {
     public static final String ALTERACAO_VAZIA = "Informe o novo status ou o tempo jogado!";
     public static final String TEMPO_INVALIDO =
             "O tempo jogado na sessão deve ser de 0 a 1440 minutos!";
+    public static final String CATEGORIA_CRIADA_SUCESSO = "Categoria criada com sucesso!";
+    public static final String CATEGORIA_APLICADA_SUCESSO = "Categoria aplicada com sucesso!";
+    public static final String CATEGORIA_REMOVIDA_SUCESSO = "Categoria removida do item!";
+    public static final String CATEGORIA_SEM_NOME = "Informe o nome da categoria!";
+    public static final String CATEGORIA_NOME_LONGO =
+            "O nome da categoria deve ter no máximo 40 caracteres!";
+    public static final String CATEGORIA_DUPLICADA = "Você já tem uma categoria com esse nome!";
+    public static final String CATEGORIA_NAO_ENCONTRADA = "Categoria não encontrada!";
     public static final String ANO_FILTRO_INVALIDO =
             "O ano informado no filtro deve ser numérico.";
     public static final String PARAMETROS_INVALIDOS = "Os parâmetros da consulta são inválidos.";

@@ -56,7 +56,7 @@ public class JogoService {
      * @throws AutenticacaoException se não houver usuário autenticado
      */
     public List<JogoDTO> listarCatalogo(Integer usuarioAutenticadoId, FiltroJogoDTO filtro) {
-        validarUsuarioAutenticado(usuarioAutenticadoId);
+        UsuarioAutenticado.exigir(usuarioAutenticadoId);
         FiltroJogoDTO filtroEfetivo = (filtro != null) ? filtro : FiltroJogoDTO.semFiltro();
         FiltroCatalogo criterios = new FiltroCatalogo(filtroEfetivo.titulo(),
                 filtroEfetivo.genero(), filtroEfetivo.desenvolvedora(),
@@ -91,7 +91,7 @@ public class JogoService {
      * @throws NaoEncontradoException se o jogo não existir
      */
     public JogoDTO buscarPorId(Integer usuarioAutenticadoId, int jogoId) {
-        validarUsuarioAutenticado(usuarioAutenticadoId);
+        UsuarioAutenticado.exigir(usuarioAutenticadoId);
         return jogoRepository.buscarPorId(jogoId)
                 .map(JogoDTO::deEntidade)
                 .orElseThrow(this::jogoNaoEncontrado);
@@ -149,18 +149,12 @@ public class JogoService {
     }
 
     private void validarAdministrador(Integer usuarioAutenticadoId) {
-        validarUsuarioAutenticado(usuarioAutenticadoId);
+        UsuarioAutenticado.exigir(usuarioAutenticadoId);
         boolean administrador = perfilRepository.buscarPerfil(usuarioAutenticadoId)
                 .filter(perfil -> perfil == Perfil.ADMINISTRADOR)
                 .isPresent();
         if (!administrador) {
             throw new PermissaoException();
-        }
-    }
-
-    private void validarUsuarioAutenticado(Integer usuarioAutenticadoId) {
-        if (usuarioAutenticadoId == null || usuarioAutenticadoId <= 0) {
-            throw new AutenticacaoException();
         }
     }
 

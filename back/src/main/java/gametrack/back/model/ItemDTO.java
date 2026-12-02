@@ -8,11 +8,13 @@ package gametrack.back.model;
  * @param plataforma plataforma em que o usuário joga
  * @param status status atual
  * @param tempoJogadoMin total de minutos jogados
+ * @param categoria categoria aplicada, ou nulo; o JSON omite o campo nesse caso
  * @see RF008.1
  * @see RF008.2
+ * @see RF011.1
  */
-public record ItemDTO(
-        Integer id, JogoDTO jogo, Plataforma plataforma, Status status, int tempoJogadoMin) {
+public record ItemDTO(Integer id, JogoDTO jogo, Plataforma plataforma, Status status,
+        int tempoJogadoMin, CategoriaDTO categoria) {
 
     /**
      * Converte a entidade em DTO.
@@ -22,6 +24,7 @@ public record ItemDTO(
      */
     public static ItemDTO deEntidade(ItemBiblioteca item) {
         return new ItemDTO(item.getId(), JogoDTO.deEntidade(item.getJogo()),
-                item.getPlataforma(), item.getStatus(), item.getTempoJogadoMin());
+                item.getPlataforma(), item.getStatus(), item.getTempoJogadoMin(),
+                CategoriaDTO.deEntidade(item.getCategoria()));
     }
 }

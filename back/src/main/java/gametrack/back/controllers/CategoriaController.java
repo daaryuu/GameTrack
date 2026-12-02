@@ -1,0 +1,48 @@
+package gametrack.back.controllers;
+
+import gametrack.back.config.Mensagens;
+import gametrack.back.model.CategoriaDTO;
+import gametrack.back.model.NovaCategoriaDTO;
+import gametrack.back.services.CategoriaService;
+import java.util.List;
+
+/**
+ * Recebe solicitações relacionadas às categorias do usuário e delega ao serviço.
+ *
+ * @see RF011
+ */
+public class CategoriaController {
+
+    private final CategoriaService categoriaService;
+
+    /**
+     * Constrói o controlador injetando o serviço das categorias.
+     *
+     * @param categoriaService serviço com as regras das categorias
+     */
+    public CategoriaController(CategoriaService categoriaService) {
+        this.categoriaService = categoriaService;
+    }
+
+    /**
+     * Consulta as categorias do usuário.
+     *
+     * @param usuarioId identificador do usuário autenticado
+     * @return categorias do usuário
+     */
+    public List<CategoriaDTO> listarCategorias(Integer usuarioId) {
+        return categoriaService.listar(usuarioId);
+    }
+
+    /**
+     * Processa a solicitação de criação de uma categoria.
+     *
+     * @param usuarioId identificador do usuário autenticado
+     * @param dados nome enviado pelo cliente
+     * @return mensagem de sucesso
+     */
+    public String criarCategoria(Integer usuarioId, NovaCategoriaDTO dados) {
+        categoriaService.criar(usuarioId, dados);
+        return Mensagens.CATEGORIA_CRIADA_SUCESSO;
+    }
+}
