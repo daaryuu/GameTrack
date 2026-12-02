@@ -8,11 +8,17 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import com.google.gson.Gson;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import gametrack.front.dto.AlteracaoItemDTO;
 import gametrack.front.dto.CadastroUsuarioDTO;
 import gametrack.front.dto.CredenciaisDTO;
+import gametrack.front.dto.FiltroItemDTO;
 import gametrack.front.dto.FiltroJogoDTO;
+import gametrack.front.dto.ItemDTO;
 import gametrack.front.dto.JogoDTO;
+import gametrack.front.dto.NovoItemDTO;
 import gametrack.front.dto.Perfil;
+import gametrack.front.dto.Plataforma;
+import gametrack.front.dto.Status;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
@@ -28,6 +34,10 @@ import org.junit.jupiter.api.Test;
  * @see RF001
  * @see RF002
  * @see RF004
+ * @see RF007
+ * @see RF008
+ * @see RF009
+ * @see RF010
  */
 class ClientesHttpTest {
 
@@ -42,6 +52,7 @@ class ClientesHttpTest {
     private UsuarioCliente usuarios;
     private SessaoCliente sessoes;
     private JogoCliente jogos;
+    private ItemCliente itens;
     private volatile String credencialRecebida;
     private int status = 200;
     private String resposta = "";
@@ -59,6 +70,7 @@ class ClientesHttpTest {
         usuarios = new UsuarioClienteHttp(conexao);
         sessoes = new SessaoClienteHttp(conexao);
         jogos = new JogoClienteHttp(conexao);
+        itens = new ItemClienteHttp(conexao);
     }
 
     @AfterEach
@@ -177,6 +189,38 @@ class ClientesHttpTest {
         assertEquals(PORTAL, new Gson().fromJson(corpoRecebido, JogoDTO.class));
         jogos.excluir(5);
         assertEquals("DELETE /jogos/5", requisicaoRecebida);
+    }
+
+    @Test
+    void deveListarItensComOsFiltrosDaBiblioteca() {
+        preparar(200, "[{\"id\":1,\"jogo\":{\"id\":5,\"titulo\":\"Portal 2\","
+                + "\"genero\":\"Quebra-cabeça\","
+                + "\"desenvolvedora\":\"Valve\",\"ano\":2011},\"plataforma\":\"PC\","
+                + "\"status\":\"SENDO_JOGADO\",\"tempoJogadoMin\":90}]");
+
+        List<ItemDTO> lista = itens.listar(
+                new FiltroItemDTO(Plataforma.PC, "Ação", Status.SENDO_JOGADO));
+
+        assertEquals("GET /itens?plataforma=PC&genero=A%C3%A7%C3%A3o&status=SENDO_JOGADO",
+                requisicaoRecebida);
+        assertEquals(new ItemDTO(1, PORTAL, Plataforma.PC, Status.SENDO_JOGADO, 90),
+                lista.get(0));
+        itens.listar(FiltroItemDTO.semFiltro());
+        assertEquals("GET /itens", requisicaoRecebida);
+    }
+
+    @Test
+    void deveEnviarCadaOperacaoDaBiblioteca() {
+        preparar(200, "{\"mensagem\":\"ok\"}");
+
+        itens.cadastrar(new NovoItemDTO(5, Plataforma.NINTENDO));
+        assertEquals("POST /itens", requisicaoRecebida);
+        assertEquals("{\"jogoId\":5,\"plataforma\":\"NINTENDO\"}", corpoRecebido);
+        itens.alterar(1, new AlteracaoItemDTO(Status.CONCLUIDO, 30));
+        assertEquals("PUT /itens/1", requisicaoRecebida);
+        assertEquals("{\"status\":\"CONCLUIDO\",\"minutos\":30}", corpoRecebido);
+        itens.excluir(1);
+        assertEquals("DELETE /itens/1", requisicaoRecebida);
     }
 
     private void preparar(int novoStatus, String novaResposta) {
