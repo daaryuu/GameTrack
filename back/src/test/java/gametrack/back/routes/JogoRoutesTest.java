@@ -6,8 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.sun.net.httpserver.HttpServer;
 import gametrack.back.config.Mensagens;
 import gametrack.back.controllers.JogoController;
+import gametrack.back.model.ItemBiblioteca;
 import gametrack.back.model.Jogo;
 import gametrack.back.model.Perfil;
+import gametrack.back.repositories.ItemRepositoryFalso;
 import gametrack.back.repositories.JogoRepositoryFalso;
 import gametrack.back.repositories.PersistenciaException;
 import gametrack.back.seguranca.AutenticacaoException;
@@ -48,6 +50,7 @@ class JogoRoutesTest {
 
     private HttpServer servidor;
     private JogoRepositoryFalso repositorio;
+    private ItemRepositoryFalso itens;
 
     @AfterEach
     void pararServidor() {
@@ -226,6 +229,19 @@ class JogoRoutesTest {
     }
 
     @Test
+    void deveResponder409AoExcluirJogoEmBiblioteca() throws Exception {
+        iniciar(filtro -> List.of(), credencial -> ADMINISTRADOR_ID);
+        repositorio.definirGravado(PORTAL);
+        itens.inserir(new ItemBiblioteca(null, 2, PORTAL));
+
+        HttpResponse<String> resposta = delete("/jogos/5");
+
+        assertEquals(409, resposta.statusCode());
+        assertTrue(resposta.body().contains(Mensagens.JOGO_EM_USO));
+        assertTrue(repositorio.buscarPorId(5).isPresent());
+    }
+
+    @Test
     void deveRecusarExclusaoPorUsuarioComum() throws Exception {
         iniciar(filtro -> List.of(), credencial -> 2);
         repositorio.definirGravado(PORTAL);
@@ -292,8 +308,9 @@ class JogoRoutesTest {
             throws IOException {
         servidor = HttpServer.create(new InetSocketAddress("localhost", PORTA_LIVRE), 0);
         repositorio = new JogoRepositoryFalso(listagem);
+        itens = new ItemRepositoryFalso();
         JogoService service = new JogoService(repositorio, id -> Optional.of(
-                id == ADMINISTRADOR_ID ? Perfil.ADMINISTRADOR : Perfil.USUARIO));
+                id == ADMINISTRADOR_ID ? Perfil.ADMINISTRADOR : Perfil.USUARIO), itens);
         JogoController controller = new JogoController(service);
         new JogoRoutes(controller, verificador).registrar(servidor);
         servidor.start();

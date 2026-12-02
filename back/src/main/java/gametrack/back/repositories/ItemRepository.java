@@ -44,6 +44,15 @@ public interface ItemRepository {
     boolean existe(int usuarioId, int jogoId, Plataforma plataforma);
 
     /**
+     * Verifica se o jogo está na biblioteca de algum usuário.
+     *
+     * @param jogoId jogo do catálogo
+     * @return verdadeiro se houver ao menos um item com o jogo
+     * @see RF006.1
+     */
+    boolean existePorJogo(int jogoId);
+
+    /**
      * Insere um item.
      *
      * @param item item já validado, sem identificador

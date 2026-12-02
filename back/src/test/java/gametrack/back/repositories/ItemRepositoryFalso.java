@@ -60,6 +60,11 @@ public class ItemRepositoryFalso implements ItemRepository {
     }
 
     @Override
+    public boolean existePorJogo(int jogoId) {
+        return itens.values().stream().anyMatch(item -> item.getJogo().getId() == jogoId);
+    }
+
+    @Override
     public void inserir(ItemBiblioteca item) {
         ItemBiblioteca gravado = new ItemBiblioteca(proximoId++, item.getUsuarioId(),
                 item.getJogo());

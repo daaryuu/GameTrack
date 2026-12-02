@@ -7,6 +7,7 @@ import gametrack.back.model.FiltroJogoDTO;
 import gametrack.back.model.Jogo;
 import gametrack.back.model.JogoDTO;
 import gametrack.back.model.Perfil;
+import gametrack.back.repositories.ItemRepository;
 import gametrack.back.repositories.JogoRepository;
 import gametrack.back.repositories.PerfilRepository;
 import gametrack.back.seguranca.AutenticacaoException;
@@ -29,16 +30,20 @@ public class JogoService {
 
     private final JogoRepository jogoRepository;
     private final PerfilRepository perfilRepository;
+    private final ItemRepository itemRepository;
 
     /**
      * Constrói o serviço injetando os repositórios.
      *
      * @param jogoRepository repositório de acesso ao catálogo
      * @param perfilRepository repositório de consulta do perfil das contas
+     * @param itemRepository repositório das bibliotecas, para saber se um jogo está em uso
      */
-    public JogoService(JogoRepository jogoRepository, PerfilRepository perfilRepository) {
+    public JogoService(JogoRepository jogoRepository, PerfilRepository perfilRepository,
+            ItemRepository itemRepository) {
         this.jogoRepository = jogoRepository;
         this.perfilRepository = perfilRepository;
+        this.itemRepository = itemRepository;
     }
 
     /**
@@ -111,16 +116,21 @@ public class JogoService {
     }
 
     /**
-     * Exclui um jogo do catálogo.
+     * Exclui um jogo do catálogo, desde que ele não esteja em nenhuma biblioteca (RF006.1).
      *
      * @param usuarioAutenticadoId identificador do usuário autenticado na sessão
      * @param jogoId identificador do jogo
      * @throws AutenticacaoException se não houver usuário autenticado
      * @throws PermissaoException se o usuário não for administrador
+     * @throws JogoEmUsoException se o jogo estiver na biblioteca de algum usuário
      * @throws NaoEncontradoException se o jogo não existir
      */
     public void excluir(Integer usuarioAutenticadoId, int jogoId) {
         validarAdministrador(usuarioAutenticadoId);
+        // O banco também recusa, mas a consulta antes dá ao usuário a mensagem do RF006.1.
+        if (itemRepository.existePorJogo(jogoId)) {
+            throw new JogoEmUsoException();
+        }
         if (!jogoRepository.excluir(jogoId)) {
             throw jogoNaoEncontrado();
         }

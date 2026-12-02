@@ -48,6 +48,8 @@ public final class Mensagens {
     public static final String JOGO_ALTERADO_SUCESSO = "Jogo alterado com sucesso!";
     public static final String JOGO_EXCLUIDO_SUCESSO = "Jogo excluído com sucesso!";
     public static final String JOGO_NAO_ENCONTRADO = "Jogo não encontrado!";
+    public static final String JOGO_EM_USO =
+            "Jogo em uso em bibliotecas e não pode ser excluído!";
     public static final String JOGO_DADOS_NAO_INFORMADOS = "Informe todos os dados do jogo!";
     public static final String JOGO_DADOS_LONGOS =
             "Use no máximo 100 caracteres no título, 40 no gênero e 80 na desenvolvedora!";

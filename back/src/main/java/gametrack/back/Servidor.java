@@ -87,7 +87,8 @@ public final class Servidor {
     private static JogoRoutes montarRotasDeJogo(
             Connection conexao, VerificadorAutenticacao verificador) {
         JogoService service = new JogoService(
-                new JogoRepositoryJdbc(conexao), new UsuarioRepositoryJdbc(conexao));
+                new JogoRepositoryJdbc(conexao), new UsuarioRepositoryJdbc(conexao),
+                new ItemRepositoryJdbc(conexao));
         return new JogoRoutes(new JogoController(service), verificador);
     }
 
