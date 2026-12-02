@@ -2,7 +2,7 @@
 
 Sistema usado para registrar jogos zerados, platinados ou sendo jogados pelo usuário. Também permite organizar os jogos em bibliotecas e escrever reviews sobre os mesmos.
 
-> **Status:** projeto em desenvolvimento. As contas (cadastro e login) e o CRUD do catálogo de jogos estão implementados. A próxima etapa é a biblioteca do usuário.
+> **Status:** projeto em desenvolvimento. As contas (cadastro e login), o CRUD do catálogo de jogos e o CRUD da biblioteca do usuário estão implementados. Faltam as categorias personalizadas e as reviews.
 
 ## 1. Contexto do Problema e Solução
 
@@ -22,16 +22,15 @@ Já disponíveis:
 - Criar uma conta e se autenticar (RF001 e RF002)
 - Consultar e filtrar o catálogo de jogos (RF004)
 - Cadastrar, alterar e excluir jogos do catálogo, função do administrador (RF003, RF005 e RF006)
+- Impedir a exclusão de jogo do catálogo que está na biblioteca de algum usuário (RF006.1)
+- Montar a biblioteca pessoal com jogos do catálogo, informando a plataforma (RF007)
+- Consultar a biblioteca, filtrando por plataforma, gênero e status (RF008)
+- Alterar o status (_BackLog_, _Sendo Jogado_, _Concluído_, _Abandonado_, _Platinado_) e registrar o tempo jogado (RF009)
+- Excluir jogos da biblioteca, sem tirá-los do catálogo (RF010)
 
 Planejadas:
-- Impedir, com uma mensagem própria, a exclusão de jogo que está em alguma biblioteca (RF006.1); o banco de dados já bloqueia essa exclusão
-- Montar a biblioteca pessoal com jogos do catálogo, informando a plataforma
-- Consultar, atualizar e excluir os itens da biblioteca
-- Organizar por plataforma, gênero e status
 - Criar categorias personalizadas a gosto do usuário, como _Jogos para jogar com os amigos_, _Jogos difíceis_
-- Aplicar tags de status (_BackLog_, _Concluído_, _Sendo Jogado_, _Abandonado_, _Platinado_)
 - Fazer reviews e notas de 1 estrela a 5 estrelas para jogos concluídos
-- Registrar o tempo jogado
 
 ## 2. Instruções para Uso
 
@@ -44,19 +43,30 @@ O programa tem duas partes: o servidor, ligado ao banco de dados, e o aplicativo
 
 Depois de 30 minutos sem uso, a sessão expira e o programa pede um novo login.
 
-### 2.2 Catálogo de jogos
-Depois do login, o programa abre o catálogo. Use os filtros de título, gênero, desenvolvedora e ano e clique em **Filtrar**. Para ver todos os jogos de novo, clique em **Limpar filtros**.
+### 2.2 Minha biblioteca
+Depois do login, o programa abre a sua biblioteca. Para ir ao catálogo, clique em **Catálogo de Jogos**; para voltar, clique em **Minha biblioteca**.
 
-### 2.3 Administrador
+| Ação | Como fazer |
+|---|---|
+| Adicionar jogo | Clique em **Adicionar novo jogo**, digite o nome e escolha o jogo na lista de sugestões, que vem do catálogo. Selecione a plataforma e clique em **Adicionar jogo na biblioteca**. O jogo entra com o status _BackLog_. O mesmo jogo pode ser adicionado de novo em outra plataforma. |
+| Filtrar | Escolha a plataforma e o gênero nas caixas e o status nos botões. A lista é atualizada na hora. |
+| Ver detalhes | Clique em **Detalhes** na linha do jogo. |
+| Alterar jogo | Clique em **Alterar jogo**, escolha o novo status e, se quiser, informe as horas jogadas na sessão (de 0 a 24, como `1,5`). As horas são somadas ao total. Clique em **Salvar alterações**. |
+| Excluir jogo | Clique no **X** na linha do jogo e confirme em **Excluir jogo**. O jogo sai só da sua biblioteca e continua no catálogo. |
+
+### 2.3 Catálogo de jogos
+Use os filtros de título, gênero, desenvolvedora e ano e clique em **Filtrar**. Para ver todos os jogos de novo, clique em **Limpar filtros**.
+
+### 2.4 Administrador
 A conta `admin` é criada pelo servidor (seção 3.2) e tem, no catálogo, as ações de manutenção:
 
 | Ação | Como fazer |
 |---|---|
 | Cadastrar jogo | Clique em **Adicionar Jogo**, preencha todos os campos e clique em **Cadastrar jogo**. |
 | Alterar jogo | Clique em **Alterar jogo** na linha do jogo, mude os dados e clique em **Salvar alterações**. |
-| Excluir jogo | Clique no **X** na linha do jogo e confirme em **Excluir jogo**. A exclusão não pode ser desfeita. |
+| Excluir jogo | Clique no **X** na linha do jogo e confirme em **Excluir jogo**. A exclusão não pode ser desfeita. Um jogo que está na biblioteca de algum usuário não pode ser excluído. |
 
-> Os botões **Minha biblioteca** e **Ver detalhes** ainda não têm função.
+> O botão **Ver detalhes** do catálogo ainda não tem função.
 
 ## 3. Instruções para DEVs
 
@@ -109,8 +119,15 @@ Os dados são trocados em JSON. As mensagens de erro e as de sucesso das gravaç
 | `GET /jogos/{id}` | Buscar um jogo | Autenticado | 200 |
 | `PUT /jogos/{id}` | Alterar jogo (RF005) | Administrador | 200 |
 | `DELETE /jogos/{id}` | Excluir jogo (RF006) | Administrador | 200 |
+| `GET /itens` | Listar os itens da própria biblioteca, com os filtros `plataforma`, `genero` e `status` (RF008) | Autenticado | 200 |
+| `POST /itens` | Adicionar jogo à biblioteca; corpo `{"jogoId": 5, "plataforma": "PC"}` (RF007) | Autenticado | 201 |
+| `GET /itens/{id}` | Buscar um item da própria biblioteca | Autenticado | 200 |
+| `PUT /itens/{id}` | Alterar o status e somar minutos jogados; corpo `{"status": "CONCLUIDO", "minutos": 90}`, com os dois campos opcionais (RF009) | Autenticado | 200 |
+| `DELETE /itens/{id}` | Excluir item da biblioteca (RF010) | Autenticado | 200 |
 
-As rotas de jogos exigem o cabeçalho `Authorization: Bearer <token>`. Os erros são 400 (dados inválidos), 401 (sem autenticação ou credenciais incorretas), 403 (sem permissão), 404 (jogo inexistente), 405 (método não permitido) e 500 (falha no servidor ou no banco). As sessões ficam na memória do servidor, então reiniciá-lo exige um novo login.
+As rotas de jogos e de itens exigem o cabeçalho `Authorization: Bearer <token>`. As plataformas são `PC`, `NINTENDO` e `PLAYSTATION`, e os status são `BACKLOG`, `SENDO_JOGADO`, `CONCLUIDO`, `ABANDONADO` e `PLATINADO`. Cada usuário só vê e altera os próprios itens; o item de outro usuário é tratado como inexistente.
+
+Os erros são 400 (dados inválidos), 401 (sem autenticação ou credenciais incorretas), 403 (sem permissão), 404 (jogo ou item inexistente), 405 (método não permitido), 409 (exclusão de jogo que está em alguma biblioteca) e 500 (falha no servidor ou no banco). As sessões ficam na memória do servidor, então reiniciá-lo exige um novo login.
 
 ### 3.5 Como contribuir
 O trabalho em equipe segue os padrões definidos na pasta [`Padrões Adotados`](Padrões%20Adotados):
