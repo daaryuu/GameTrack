@@ -136,6 +136,16 @@ class ClientesHttpTest {
     }
 
     @Test
+    void deveDistinguirOJogoEmUsoDosOutrosErros() {
+        String mensagem = "Jogo em uso em bibliotecas e não pode ser excluído!";
+        preparar(409, "{\"mensagem\":\"" + mensagem + "\"}");
+
+        ConflitoException erro = assertThrows(ConflitoException.class, () -> jogos.excluir(5));
+
+        assertEquals(mensagem, erro.getMessage());
+    }
+
+    @Test
     void deveRecusarLoginSemToken() {
         for (String corpo : List.of("", "{}", "{\"token\":\"\"}")) {
             preparar(201, corpo);

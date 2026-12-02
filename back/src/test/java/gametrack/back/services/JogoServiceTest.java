@@ -8,9 +8,11 @@ import gametrack.back.config.Mensagens;
 import gametrack.back.model.DadosJogoDTO;
 import gametrack.back.model.FiltroCatalogo;
 import gametrack.back.model.FiltroJogoDTO;
+import gametrack.back.model.ItemBiblioteca;
 import gametrack.back.model.Jogo;
 import gametrack.back.model.JogoDTO;
 import gametrack.back.model.Perfil;
+import gametrack.back.repositories.ItemRepositoryFalso;
 import gametrack.back.repositories.JogoRepositoryFalso;
 import gametrack.back.seguranca.AutenticacaoException;
 import gametrack.back.seguranca.PermissaoException;
@@ -40,8 +42,9 @@ class JogoServiceTest {
 
     private final JogoRepositoryFalso repositorioCadastro =
             new JogoRepositoryFalso(filtro -> List.of());
+    private final ItemRepositoryFalso itensCadastro = new ItemRepositoryFalso();
     private final JogoService cadastro = new JogoService(
-            repositorioCadastro, id -> Optional.ofNullable(PERFIS.get(id)));
+            repositorioCadastro, id -> Optional.ofNullable(PERFIS.get(id)), itensCadastro);
 
     @Test
     void deveExigirUsuarioAutenticado() {
@@ -216,6 +219,18 @@ class JogoServiceTest {
         assertThrows(NaoEncontradoException.class, () -> cadastro.excluir(ADMINISTRADOR_ID, 1));
     }
 
+    @Test
+    void deveRecusarExclusaoDeJogoEmBiblioteca() {
+        repositorioCadastro.definirGravado(HOLLOW_KNIGHT);
+        itensCadastro.inserir(new ItemBiblioteca(null, 2, HOLLOW_KNIGHT));
+
+        JogoEmUsoException erro = assertThrows(JogoEmUsoException.class,
+                () -> cadastro.excluir(ADMINISTRADOR_ID, 1));
+
+        assertEquals(Mensagens.JOGO_EM_USO, erro.getMessage());
+        assertTrue(repositorioCadastro.buscarPorId(1).isPresent());
+    }
+
     private void conferirRecusa(DadosJogoDTO dados, String mensagem) {
         NegocioException erro = assertThrows(NegocioException.class,
                 () -> cadastro.cadastrar(ADMINISTRADOR_ID, dados));
@@ -227,6 +242,7 @@ class JogoServiceTest {
     }
 
     private static JogoService criarService(JogoRepositoryFalso.Listagem listagem) {
-        return new JogoService(new JogoRepositoryFalso(listagem), id -> Optional.empty());
+        return new JogoService(new JogoRepositoryFalso(listagem), id -> Optional.empty(),
+                new ItemRepositoryFalso());
     }
 }

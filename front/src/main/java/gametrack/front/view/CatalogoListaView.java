@@ -1,5 +1,6 @@
 package gametrack.front.view;
 
+import gametrack.front.cliente.ConflitoException;
 import gametrack.front.cliente.JogoCliente;
 import gametrack.front.cliente.NaoAutenticadoException;
 import gametrack.front.componentes.AcaoJogo;
@@ -49,6 +50,9 @@ public class CatalogoListaView extends JPanel {
     private static final String MENSAGEM_LISTA_VAZIA = "Nenhum jogo encontrado.";
     private static final String JOGO_EXCLUIDO = "Jogo excluído com sucesso!";
     private static final String TITULO_ERRO = "Erro";
+    private static final String TITULO_EXCLUSAO_NEGADA = "Exclusão não permitida";
+    private static final String EXPLICACAO_EXCLUSAO_NEGADA = "Este jogo está na biblioteca de"
+            + " um ou mais usuários e não pode ser excluído do catálogo.";
     private static final String PADRAO_GENERO = "Todos os gêneros";
     private static final String PADRAO_DESENVOLVEDORA = "Todas";
     private static final String PADRAO_ANO = "Todos";
@@ -339,7 +343,15 @@ public class CatalogoListaView extends JPanel {
         new Tarefa<>(() -> {
             cliente.excluir(jogo.id());
             return jogo;
-        }, excluido -> concluirExclusao(), this::tratarErro).execute();
+        }, excluido -> concluirExclusao(), this::tratarErroDeExclusao).execute();
+    }
+
+    private void tratarErroDeExclusao(Throwable causa) {
+        if (causa instanceof ConflitoException) {
+            Dialogo.informar(this, TITULO_EXCLUSAO_NEGADA, EXPLICACAO_EXCLUSAO_NEGADA);
+        } else {
+            tratarErro(causa);
+        }
     }
 
     private void concluirExclusao() {

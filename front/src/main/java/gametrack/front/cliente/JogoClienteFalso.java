@@ -5,6 +5,7 @@ import gametrack.front.dto.JogoDTO;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.IntPredicate;
 
 /**
  * Implementação de {@link JogoCliente} que guarda os jogos em memória.
@@ -14,8 +15,12 @@ public class JogoClienteFalso implements JogoCliente {
 
     private static final String MENSAGEM_NAO_ENCONTRADO = "Jogo não encontrado!";
 
+    private static final String MENSAGEM_EM_USO =
+            "Jogo em uso em bibliotecas e não pode ser excluído!";
+
     private final List<JogoDTO> jogos = new ArrayList<>();
     private int proximoId = 1;
+    private IntPredicate emUso = id -> false;
 
     /** Cria o cliente já com alguns jogos de exemplo. */
     public JogoClienteFalso() {
@@ -47,7 +52,22 @@ public class JogoClienteFalso implements JogoCliente {
 
     @Override
     public void excluir(int id) {
-        jogos.remove(posicaoDe(id));
+        int posicao = posicaoDe(id);
+        if (emUso.test(id)) {
+            throw new ConflitoException(MENSAGEM_EM_USO);
+        }
+        jogos.remove(posicao);
+    }
+
+    /**
+     * Define como saber se um jogo está em alguma biblioteca, para recusar a exclusão como o
+     * servidor faz. Sem essa definição, todo jogo pode ser excluído.
+     *
+     * @param verificacao responde se o jogo com o identificador está em uso
+     * @see RF006.1
+     */
+    public void definirVerificacaoDeUso(IntPredicate verificacao) {
+        emUso = verificacao;
     }
 
     private void adicionar(JogoDTO jogo) {

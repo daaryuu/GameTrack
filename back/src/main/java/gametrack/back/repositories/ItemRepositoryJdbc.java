@@ -34,6 +34,8 @@ public class ItemRepositoryJdbc implements ItemRepository {
     private static final String SQL_BUSCAR_POR_ID = SQL_BASE_CONSULTA + " AND i.id = ?";
     private static final String SQL_EXISTE = "SELECT 1 FROM ItemBiblioteca"
             + " WHERE usuario_id = ? AND jogo_id = ? AND plataforma = ? LIMIT 1";
+    private static final String SQL_EXISTE_POR_JOGO =
+            "SELECT 1 FROM ItemBiblioteca WHERE jogo_id = ? LIMIT 1";
     private static final String SQL_INSERIR = "INSERT INTO ItemBiblioteca"
             + " (usuario_id, jogo_id, plataforma, status, tempo_jogado_min) VALUES (?, ?, ?, ?, ?)";
     private static final String SQL_ATUALIZAR =
@@ -92,6 +94,18 @@ public class ItemRepositoryJdbc implements ItemRepository {
     @Override
     public boolean existe(int usuarioId, int jogoId, Plataforma plataforma) {
         return !ConsultaSql.comValores(SQL_EXISTE, usuarioId, jogoId, plataforma.name())
+                .consultar(conexao, rs -> true).isEmpty();
+    }
+
+    /**
+     * Consulta se algum item usa o jogo.
+     *
+     * @param jogoId jogo do catálogo
+     * @return verdadeiro se houver ao menos um item com o jogo
+     */
+    @Override
+    public boolean existePorJogo(int jogoId) {
+        return !ConsultaSql.comValores(SQL_EXISTE_POR_JOGO, jogoId)
                 .consultar(conexao, rs -> true).isEmpty();
     }
 

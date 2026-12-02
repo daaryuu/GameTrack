@@ -96,4 +96,15 @@ public class ItemClienteFalso implements ItemCliente {
         buscarPorId(id);
         itens.remove(id);
     }
+
+    /**
+     * Verifica se algum item usa o jogo, como o servidor faz antes de excluí-lo do catálogo.
+     *
+     * @param jogoId identificador do jogo
+     * @return verdadeiro se o jogo estiver na biblioteca
+     * @see RF006.1
+     */
+    public synchronized boolean usaJogo(int jogoId) {
+        return itens.values().stream().anyMatch(item -> item.jogo().id() == jogoId);
+    }
 }

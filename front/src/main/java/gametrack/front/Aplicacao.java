@@ -54,8 +54,9 @@ public final class Aplicacao {
     private static PrincipalView criarTelasEmMemoria() {
         UsuarioClienteFalso contas = new UsuarioClienteFalso();
         JogoClienteFalso catalogo = new JogoClienteFalso();
-        return new PrincipalView(new Clientes(contas, contas, catalogo,
-                new ItemClienteFalso(catalogo)));
+        ItemClienteFalso biblioteca = new ItemClienteFalso(catalogo);
+        catalogo.definirVerificacaoDeUso(biblioteca::usaJogo);
+        return new PrincipalView(new Clientes(contas, contas, catalogo, biblioteca));
     }
 
     private static void abrirJanela(PrincipalView telas) {
