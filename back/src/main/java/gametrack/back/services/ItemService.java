@@ -54,18 +54,22 @@ public class ItemService {
      * Lista os itens da biblioteca do usuário que atendem aos filtros.
      *
      * @param usuarioId identificador do usuário autenticado na sessão
-     * @param filtro filtros de plataforma, gênero e status; nulo lista tudo
+     * @param filtro filtros de plataforma, gênero, status e categoria; nulo lista tudo
      * @return itens encontrados, com os dados do jogo
      * @throws AutenticacaoException se não houver usuário autenticado
-     * @throws NegocioException se a plataforma ou o status do filtro não existirem
+     * @throws NegocioException se a plataforma ou o status do filtro não existirem, ou se a
+     *     categoria não for numérica
      */
     public List<ItemDTO> listar(Integer usuarioId, FiltroItemDTO filtro) {
         int dono = UsuarioAutenticado.exigir(usuarioId);
-        FiltroItemDTO recebido = filtro != null ? filtro : new FiltroItemDTO(null, null, null);
+        FiltroItemDTO recebido = filtro != null
+                ? filtro
+                : new FiltroItemDTO(null, null, null, null);
         FiltroBiblioteca criterios = new FiltroBiblioteca(
                 converterOpcional(recebido.plataforma(), this::plataforma),
                 recebido.genero(),
-                converterOpcional(recebido.status(), this::status));
+                converterOpcional(recebido.status(), this::status),
+                converterOpcional(recebido.categoria(), this::idCategoria));
         return itemRepository.listarPorUsuario(dono, criterios).stream()
                 .map(ItemDTO::deEntidade).toList();
     }
@@ -213,6 +217,14 @@ public class ItemService {
 
     private Status status(String nome) {
         return converter(nome, Status::valueOf, Mensagens.STATUS_INVALIDO);
+    }
+
+    private Integer idCategoria(String texto) {
+        try {
+            return Integer.valueOf(texto.trim());
+        } catch (NumberFormatException e) {
+            throw new NegocioException(Mensagens.CATEGORIA_FILTRO_INVALIDA);
+        }
     }
 
     private <T> T converterOpcional(String nome, Function<String, T> conversao) {

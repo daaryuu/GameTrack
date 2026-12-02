@@ -45,6 +45,8 @@ public class ItemRepositoryFalso implements ItemRepository {
                 .filter(item -> filtro.plataforma() == null
                         || item.getPlataforma() == filtro.plataforma())
                 .filter(item -> filtro.status() == null || item.getStatus() == filtro.status())
+                .filter(item -> filtro.categoriaId() == null || (item.getCategoria() != null
+                        && filtro.categoriaId().equals(item.getCategoria().id())))
                 .toList();
     }
 

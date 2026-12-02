@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS Categoria (
     id         INT         NOT NULL AUTO_INCREMENT,
     usuario_id INT         NOT NULL,
     nome       VARCHAR(40) NOT NULL,
+    descricao  VARCHAR(200) NULL,
     CONSTRAINT pk_categoria PRIMARY KEY (id),
     CONSTRAINT uk_categoria_usuario_nome UNIQUE (usuario_id, nome),
     CONSTRAINT fk_categoria_usuario FOREIGN KEY (usuario_id)

@@ -8,8 +8,10 @@ package gametrack.front.dto;
  * @param plataforma plataforma em que o usuário joga
  * @param status status atual
  * @param tempoJogadoMin total de minutos jogados
+ * @param categoria categoria aplicada, ou nulo
  * @see RF008
+ * @see RF011.1
  */
-public record ItemDTO(
-        Integer id, JogoDTO jogo, Plataforma plataforma, Status status, int tempoJogadoMin) {
+public record ItemDTO(Integer id, JogoDTO jogo, Plataforma plataforma, Status status,
+        int tempoJogadoMin, CategoriaDTO categoria) {
 }

@@ -1,8 +1,9 @@
 package gametrack.back.controllers;
 
 import gametrack.back.config.Mensagens;
-import gametrack.back.model.CategoriaDTO;
+
 import gametrack.back.model.NovaCategoriaDTO;
+import gametrack.back.model.ResumoCategoriaDTO;
 import gametrack.back.services.CategoriaService;
 import java.util.List;
 
@@ -25,20 +26,21 @@ public class CategoriaController {
     }
 
     /**
-     * Consulta as categorias do usuário.
+     * Consulta as categorias do usuário, com a quantidade de jogos de cada uma.
      *
      * @param usuarioId identificador do usuário autenticado
+     * @param nome trecho do nome procurado; nulo ou vazio lista todas
      * @return categorias do usuário
      */
-    public List<CategoriaDTO> listarCategorias(Integer usuarioId) {
-        return categoriaService.listar(usuarioId);
+    public List<ResumoCategoriaDTO> listarCategorias(Integer usuarioId, String nome) {
+        return categoriaService.listar(usuarioId, nome);
     }
 
     /**
      * Processa a solicitação de criação de uma categoria.
      *
      * @param usuarioId identificador do usuário autenticado
-     * @param dados nome enviado pelo cliente
+     * @param dados nome e descrição enviados pelo cliente
      * @return mensagem de sucesso
      */
     public String criarCategoria(Integer usuarioId, NovaCategoriaDTO dados) {

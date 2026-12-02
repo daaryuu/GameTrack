@@ -17,12 +17,12 @@ import java.util.Map;
 /**
  * Registra e trata as rotas HTTP da biblioteca do usuário autenticado.
  * Em {@code /itens}, o GET responde 200 com a lista, filtrada por {@code plataforma},
- * {@code genero} e {@code status}, e o POST responde 201 quando o item é cadastrado. Em
- * {@code /itens/{id}}, o GET responde 200 com o item, e o PUT e o DELETE, 200 quando ele é
- * alterado ou excluído. Em {@code /itens/{id}/categoria}, o PUT responde 200 quando a categoria
- * é aplicada ou retirada. Os erros são 400 para dados inválidos, 401 sem autenticação, 404
- * para item, jogo ou categoria inexistente, 405 para outros métodos e 500 para falhas no banco
- * ou inesperadas, sempre como {@code {"mensagem": "..."}}.
+ * {@code genero}, {@code status} e {@code categoria}, e o POST responde 201 quando o item é
+ * cadastrado. Em {@code /itens/{id}}, o GET responde 200 com o item, e o PUT e o DELETE, 200
+ * quando ele é alterado ou excluído. Em {@code /itens/{id}/categoria}, o PUT responde 200
+ * quando a categoria é aplicada ou retirada. Os erros são 400 para dados inválidos, 401 sem
+ * autenticação, 404 para item, jogo ou categoria inexistente, 405 para outros métodos e 500
+ * para falhas no banco ou inesperadas, sempre como {@code {"mensagem": "..."}}.
  *
  * @see RF007
  * @see RF008
@@ -118,7 +118,7 @@ public class ItemRoutes {
     private void listarItens(HttpExchange troca) throws IOException {
         Map<String, String> parametros = ParametrosHttp.consulta(troca.getRequestURI());
         FiltroItemDTO filtro = new FiltroItemDTO(parametros.get("plataforma"),
-                parametros.get("genero"), parametros.get("status"));
+                parametros.get("genero"), parametros.get("status"), parametros.get("categoria"));
         List<ItemDTO> itens = itemController.listarItens(exigirUsuario(troca), filtro);
         RespostaHttp.enviarJson(troca, RespostaHttp.STATUS_OK, itens);
     }

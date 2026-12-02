@@ -96,15 +96,33 @@ class ItemServiceTest {
         service.cadastrar(OUTRO_USUARIO, new NovoItemDTO(3, "PC"));
 
         assertEquals(2, service.listar(DONO, null).size());
-        List<ItemDTO> noPc = service.listar(DONO, new FiltroItemDTO("pc", " RPG ", "backlog"));
+        List<ItemDTO> noPc = service.listar(DONO,
+                new FiltroItemDTO("pc", " RPG ", "backlog", null));
         assertEquals(1, noPc.size());
         assertEquals("Hades", noPc.get(0).jogo().titulo());
-        assertEquals(new FiltroBiblioteca(Plataforma.PC, " RPG ", Status.BACKLOG),
+        assertEquals(new FiltroBiblioteca(Plataforma.PC, " RPG ", Status.BACKLOG, null),
                 itens.ultimoFiltro());
-        conferirRecusa(() -> service.listar(DONO, new FiltroItemDTO("XBOX", null, null)),
+        conferirRecusa(() -> service.listar(DONO, new FiltroItemDTO("XBOX", null, null, null)),
                 Mensagens.PLATAFORMA_INVALIDA);
-        conferirRecusa(() -> service.listar(DONO, new FiltroItemDTO(null, null, "ZERADO")),
-                Mensagens.STATUS_INVALIDO);
+        conferirRecusa(() -> service.listar(DONO,
+                new FiltroItemDTO(null, null, "ZERADO", null)), Mensagens.STATUS_INVALIDO);
+    }
+
+    @Test
+    void deveFiltrarOsItensPelaCategoria() {
+        service.cadastrar(DONO, new NovoItemDTO(3, "PC"));
+        service.cadastrar(DONO, new NovoItemDTO(3, "NINTENDO"));
+        categorias.inserir(new Categoria(null, DONO, "Coop", null));
+        service.aplicarCategoria(DONO, 2, new AplicacaoCategoriaDTO(1));
+
+        List<ItemDTO> naCategoria = service.listar(DONO,
+                new FiltroItemDTO(null, null, null, " 1 "));
+
+        assertEquals(1, naCategoria.size());
+        assertEquals(Plataforma.NINTENDO, naCategoria.get(0).plataforma());
+        assertEquals(1, itens.ultimoFiltro().categoriaId());
+        conferirRecusa(() -> service.listar(DONO, new FiltroItemDTO(null, null, null, "coop")),
+                Mensagens.CATEGORIA_FILTRO_INVALIDA);
     }
 
     @Test
@@ -163,10 +181,11 @@ class ItemServiceTest {
     @Test
     void deveAplicarETirarACategoriaDoItem() {
         service.cadastrar(DONO, new NovoItemDTO(3, "PC"));
-        categorias.inserir(new Categoria(null, DONO, "Coop"));
+        categorias.inserir(new Categoria(null, DONO, "Coop", "Com amigos"));
 
         service.aplicarCategoria(DONO, 1, new AplicacaoCategoriaDTO(1));
-        assertEquals(new CategoriaDTO(1, "Coop"), service.buscarPorId(DONO, 1).categoria());
+        assertEquals(new CategoriaDTO(1, "Coop", "Com amigos"),
+                service.buscarPorId(DONO, 1).categoria());
 
         service.aplicarCategoria(DONO, 1, new AplicacaoCategoriaDTO(null));
         assertNull(service.buscarPorId(DONO, 1).categoria());
@@ -175,7 +194,7 @@ class ItemServiceTest {
     @Test
     void deveAplicarSoCategoriaDoDonoDoItem() {
         service.cadastrar(DONO, new NovoItemDTO(3, "PC"));
-        categorias.inserir(new Categoria(null, OUTRO_USUARIO, "Coop"));
+        categorias.inserir(new Categoria(null, OUTRO_USUARIO, "Coop", null));
 
         NaoEncontradoException erro = assertThrows(NaoEncontradoException.class,
                 () -> service.aplicarCategoria(DONO, 1, new AplicacaoCategoriaDTO(1)));

@@ -10,7 +10,8 @@ import javax.swing.JPanel;
 /**
  * Reúne as telas e controla a navegação entre elas. Começa no login, que leva ao cadastro de
  * conta e, depois da autenticação, à biblioteca (RF002). Da biblioteca se vai ao catálogo e
- * aos formulários de item; do catálogo, o administrador chega aos formulários de jogo. Se a
+ * aos formulários de item e às categorias, que levam ao formulário de categoria e de volta à
+ * biblioteca, já filtrada; do catálogo, o administrador chega aos formulários de jogo. Se a
  * sessão expirar, volta ao login.
  *
  * @see RF001
@@ -19,6 +20,7 @@ import javax.swing.JPanel;
  * @see RF005
  * @see RF007
  * @see RF009
+ * @see RF011
  * @see RNF007
  */
 public class PrincipalView extends JPanel {
@@ -27,6 +29,7 @@ public class PrincipalView extends JPanel {
     private static final String CADASTRO = "cadastro";
     private static final String CATALOGO = "catalogo";
     private static final String BIBLIOTECA = "biblioteca";
+    private static final String CATEGORIAS = "categorias";
     private static final String EDICAO = "edicao";
     private static final String JOGO_CADASTRADO = "Jogo cadastrado com sucesso!";
     private static final String JOGO_ALTERADO = "Jogo alterado com sucesso!";
@@ -72,20 +75,23 @@ public class PrincipalView extends JPanel {
         sessao = atual;
         Runnable expirar = () -> encerrar(atual);
         // As telas são criadas só agora porque carregam os dados ao serem criadas.
-        CatalogoListaView catalogo = new CatalogoListaView(clientes.jogos(), perfil);
-        BibliotecaListaView biblioteca = new BibliotecaListaView(clientes.itens());
-        configurarCatalogo(catalogo, biblioteca, expirar);
-        configurarBiblioteca(biblioteca, catalogo, expirar);
-        add(catalogo, CATALOGO);
-        add(biblioteca, BIBLIOTECA);
+        Telas telas = new Telas(new CatalogoListaView(clientes.jogos(), perfil),
+                new BibliotecaListaView(clientes.itens(), clientes.categorias()),
+                new CategoriaListaView(clientes.categorias()));
+        configurarCatalogo(telas, expirar);
+        configurarBiblioteca(telas, expirar);
+        configurarCategorias(telas, expirar);
+        add(telas.catalogo(), CATALOGO);
+        add(telas.biblioteca(), BIBLIOTECA);
+        add(telas.categorias(), CATEGORIAS);
         layout.show(this, BIBLIOTECA);
     }
 
-    private void configurarCatalogo(
-            CatalogoListaView catalogo, BibliotecaListaView biblioteca, Runnable expirar) {
+    private void configurarCatalogo(Telas telas, Runnable expirar) {
+        CatalogoListaView catalogo = telas.catalogo();
         catalogo.definirAoExpirarSessao(expirar);
         catalogo.definirAoAbrirBiblioteca(() -> {
-            biblioteca.recarregar();
+            telas.biblioteca().recarregar();
             layout.show(this, BIBLIOTECA);
         });
         catalogo.definirAoAdicionar(() -> abrirEdicao(JogoFormView.paraCadastro(
@@ -96,18 +102,37 @@ public class PrincipalView extends JPanel {
                 () -> catalogo.recarregar(JOGO_ALTERADO), expirar)));
     }
 
-    private void configurarBiblioteca(
-            BibliotecaListaView biblioteca, CatalogoListaView catalogo, Runnable expirar) {
+    private void configurarBiblioteca(Telas telas, Runnable expirar) {
+        BibliotecaListaView biblioteca = telas.biblioteca();
         Retorno aBiblioteca = new Retorno(BIBLIOTECA, biblioteca::recarregar, expirar);
         biblioteca.definirAoExpirarSessao(expirar);
         biblioteca.definirAoAbrirCatalogo(() -> {
-            catalogo.recarregar(SEM_MENSAGEM);
+            telas.catalogo().recarregar(SEM_MENSAGEM);
             layout.show(this, CATALOGO);
+        });
+        biblioteca.definirAoAbrirCategorias(() -> {
+            telas.categorias().recarregar();
+            layout.show(this, CATEGORIAS);
         });
         biblioteca.definirAoAdicionar(() -> abrirEdicao(
                 new ItemFormView(clientes.itens(), clientes.jogos()), aBiblioteca));
-        biblioteca.definirAoAlterar(item -> abrirEdicao(
-                new ItemAlteracaoView(clientes.itens(), item.id()), aBiblioteca));
+        biblioteca.definirAoAlterar(item -> abrirEdicao(new ItemAlteracaoView(
+                clientes.itens(), clientes.categorias(), item.id()), aBiblioteca));
+    }
+
+    private void configurarCategorias(Telas telas, Runnable expirar) {
+        CategoriaListaView categorias = telas.categorias();
+        categorias.definirAoExpirarSessao(expirar);
+        categorias.definirAoAbrirBiblioteca(() -> {
+            telas.biblioteca().recarregar();
+            layout.show(this, BIBLIOTECA);
+        });
+        categorias.definirAoVerJogos(categoria -> {
+            telas.biblioteca().mostrarCategoria(categoria.id());
+            layout.show(this, BIBLIOTECA);
+        });
+        categorias.definirAoCriar(() -> abrirEdicao(new CategoriaFormView(
+                clientes.categorias()), new Retorno(CATEGORIAS, categorias::recarregar, expirar)));
     }
 
     private <T extends JComponent & TelaDeEdicao> void abrirEdicao(T tela, Retorno retorno) {
@@ -152,5 +177,16 @@ public class PrincipalView extends JPanel {
      * @param aoExpirar o que fazer se a sessão expirar
      */
     private record Retorno(String destino, Runnable aoSalvar, Runnable aoExpirar) {
+    }
+
+    /**
+     * Telas de uma sessão, que navegam umas para as outras.
+     *
+     * @param catalogo catálogo de jogos
+     * @param biblioteca biblioteca do usuário
+     * @param categorias categorias do usuário
+     */
+    private record Telas(CatalogoListaView catalogo, BibliotecaListaView biblioteca,
+            CategoriaListaView categorias) {
     }
 }

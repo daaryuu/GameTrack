@@ -6,7 +6,10 @@ package gametrack.back.model;
  * @param plataforma plataforma exata
  * @param genero trecho do gênero do jogo
  * @param status status exato
+ * @param categoriaId categoria exata
  * @see RF008
+ * @see RF011
  */
-public record FiltroBiblioteca(Plataforma plataforma, String genero, Status status) {
+public record FiltroBiblioteca(
+        Plataforma plataforma, String genero, Status status, Integer categoriaId) {
 }

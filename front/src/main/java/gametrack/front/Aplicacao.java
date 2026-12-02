@@ -1,5 +1,7 @@
 package gametrack.front;
 
+import gametrack.front.cliente.CategoriaClienteFalso;
+import gametrack.front.cliente.CategoriaClienteHttp;
 import gametrack.front.cliente.Clientes;
 import gametrack.front.cliente.ConexaoHttp;
 import gametrack.front.cliente.ItemClienteFalso;
@@ -48,15 +50,18 @@ public final class Aplicacao {
         ConexaoHttp conexao = new ConexaoHttp(urlBase);
         return new PrincipalView(new Clientes(new UsuarioClienteHttp(conexao),
                 new SessaoClienteHttp(conexao), new JogoClienteHttp(conexao),
-                new ItemClienteHttp(conexao)));
+                new ItemClienteHttp(conexao), new CategoriaClienteHttp(conexao)));
     }
 
     private static PrincipalView criarTelasEmMemoria() {
         UsuarioClienteFalso contas = new UsuarioClienteFalso();
         JogoClienteFalso catalogo = new JogoClienteFalso();
-        ItemClienteFalso biblioteca = new ItemClienteFalso(catalogo);
+        CategoriaClienteFalso categorias = new CategoriaClienteFalso();
+        ItemClienteFalso biblioteca = new ItemClienteFalso(catalogo, categorias);
         catalogo.definirVerificacaoDeUso(biblioteca::usaJogo);
-        return new PrincipalView(new Clientes(contas, contas, catalogo, biblioteca));
+        categorias.definirContagem(biblioteca::contarNaCategoria);
+        return new PrincipalView(
+                new Clientes(contas, contas, catalogo, biblioteca, categorias));
     }
 
     private static void abrirJanela(PrincipalView telas) {

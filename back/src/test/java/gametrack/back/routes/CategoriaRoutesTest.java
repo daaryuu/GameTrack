@@ -58,11 +58,23 @@ class CategoriaRoutesTest {
     void deveCriarEListarAsCategoriasDoUsuario() throws Exception {
         conferir(enviar("POST", "/categorias", "{\"nome\":\"Jogos difíceis\"}", dono),
                 201, Mensagens.CATEGORIA_CRIADA_SUCESSO);
+        enviar("POST", "/categorias", "{\"nome\":\"Coop\",\"descricao\":\"Com amigos\"}", dono);
+        categorias.definirJogos(2, 3);
 
         HttpResponse<String> lista = enviar("GET", "/categorias", null, dono);
         assertEquals(200, lista.statusCode());
-        assertEquals("[{\"id\":1,\"nome\":\"Jogos difíceis\"}]", lista.body());
+        assertEquals("[{\"id\":2,\"nome\":\"Coop\",\"descricao\":\"Com amigos\",\"jogos\":3},"
+                + "{\"id\":1,\"nome\":\"Jogos difíceis\",\"jogos\":0}]", lista.body());
         assertEquals("[]", enviar("GET", "/categorias", null, outroUsuario).body());
+    }
+
+    @Test
+    void deveBuscarCategoriasPeloNome() throws Exception {
+        enviar("POST", "/categorias", "{\"nome\":\"Jogos difíceis\"}", dono);
+        enviar("POST", "/categorias", "{\"nome\":\"Coop\"}", dono);
+
+        assertEquals("[{\"id\":1,\"nome\":\"Jogos difíceis\",\"jogos\":0}]",
+                enviar("GET", "/categorias?nome=dif%C3%ADceis", null, dono).body());
     }
 
     @Test

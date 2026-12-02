@@ -13,13 +13,14 @@ import java.util.List;
  * @see RF008
  * @see RF009
  * @see RF010
+ * @see RF011.1
  */
 public interface ItemCliente {
 
     /**
      * Lista os itens da biblioteca que atendem ao filtro.
      *
-     * @param filtro filtros de plataforma, gênero e status
+     * @param filtro filtros de plataforma, gênero, status e categoria
      * @return itens encontrados, ordenados pelo título do jogo
      * @throws ErroServidorException se o servidor recusar a consulta ou falhar
      */
@@ -50,6 +51,17 @@ public interface ItemCliente {
      * @throws ErroServidorException se os dados forem recusados ou o servidor falhar
      */
     void alterar(int id, AlteracaoItemDTO dados);
+
+    /**
+     * Aplica uma categoria do usuário ao item, ou tira a categoria do item.
+     *
+     * @param id identificador do item
+     * @param categoriaId categoria escolhida, ou nulo para tirar a categoria
+     * @throws ErroServidorException se o item ou a categoria não existirem, ou o servidor
+     *     falhar
+     * @see RF011.1
+     */
+    void aplicarCategoria(int id, Integer categoriaId);
 
     /**
      * Exclui um item da biblioteca. O jogo continua no catálogo.

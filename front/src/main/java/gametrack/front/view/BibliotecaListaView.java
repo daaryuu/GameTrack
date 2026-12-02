@@ -1,5 +1,6 @@
 package gametrack.front.view;
 
+import gametrack.front.cliente.CategoriaCliente;
 import gametrack.front.cliente.ErroServidorException;
 import gametrack.front.cliente.ItemCliente;
 import gametrack.front.cliente.NaoAutenticadoException;
@@ -12,6 +13,7 @@ import gametrack.front.componentes.Tema;
 import gametrack.front.dto.FiltroItemDTO;
 import gametrack.front.dto.ItemDTO;
 import gametrack.front.dto.Plataforma;
+import gametrack.front.dto.ResumoCategoriaDTO;
 import gametrack.front.dto.Status;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
@@ -28,10 +30,11 @@ import javax.swing.JPanel;
 
 /**
  * Tela I_BibliotecaLista: lista os itens da biblioteca do usuário, com filtros de plataforma,
- * gênero e status (RF008), e dá acesso ao cadastro (RF007), à alteração (RF009) e à exclusão
- * (RF010) dos itens. Os filtros valem assim que são escolhidos.
+ * gênero, status (RF008) e categoria (RF011), e dá acesso ao cadastro (RF007), à alteração
+ * (RF009) e à exclusão (RF010) dos itens. Os filtros valem assim que são escolhidos.
  *
  * @see RF008
+ * @see RF011
  */
 public class BibliotecaListaView extends JPanel {
 
@@ -41,6 +44,8 @@ public class BibliotecaListaView extends JPanel {
     private static final String ITEM_EXCLUIDO = "Item excluído com sucesso!";
     private static final String PADRAO_PLATAFORMA = "Todas as plataformas";
     private static final String PADRAO_GENERO = "Todos os gêneros";
+    private static final String PADRAO_CATEGORIA = "Todas as categorias";
+    private static final String SEM_CATEGORIA = "Sem categoria";
     private static final String TODOS_OS_STATUS = "Todos";
     private static final int MARGEM = 24;
     private static final int ESPACO = 16;
@@ -49,13 +54,18 @@ public class BibliotecaListaView extends JPanel {
     private static final float TAMANHO_SECAO = 15f;
 
     private final ItemCliente itens;
+    private final CategoriaCliente categorias;
     private final CaixaOpcoes campoPlataforma = new CaixaOpcoes();
     private final CaixaOpcoes campoGenero = new CaixaOpcoes();
+    private final CaixaOpcoes campoCategoria = new CaixaOpcoes();
+    private List<ResumoCategoriaDTO> categoriasDoUsuario = List.of();
     private final List<BotaoArredondado> botoesStatus = new ArrayList<>();
     private final JPanel lista = new JPanel();
     private final Rotulo contagem = new Rotulo(" ", Tema.TEXTO_SECUNDARIO);
     private final BotaoArredondado botaoCatalogo =
             new BotaoArredondado("Catálogo de Jogos", Tema.FUNDO_BOTAO_SECUNDARIO);
+    private final BotaoArredondado botaoCategorias =
+            new BotaoArredondado("Minhas Categorias", Tema.FUNDO_BOTAO_SECUNDARIO);
     private final BotaoArredondado botaoAdicionar =
             new BotaoArredondado("+  Adicionar novo jogo", Tema.ROXO);
     private Status statusEscolhido;
@@ -67,10 +77,12 @@ public class BibliotecaListaView extends JPanel {
      * Cria a tela e já carrega a biblioteca inteira.
      *
      * @param itens acesso à biblioteca, no servidor ou em memória
+     * @param categorias acesso às categorias, para o filtro de categoria
      */
-    public BibliotecaListaView(ItemCliente itens) {
+    public BibliotecaListaView(ItemCliente itens, CategoriaCliente categorias) {
         super(new BorderLayout(0, ESPACO));
         this.itens = itens;
+        this.categorias = categorias;
         setBackground(Tema.FUNDO_JANELA);
         setBorder(BorderFactory.createEmptyBorder(MARGEM, MARGEM, MARGEM, MARGEM));
         add(criarTopo(), BorderLayout.NORTH);
@@ -115,15 +127,70 @@ public class BibliotecaListaView extends JPanel {
         this.aoExpirarSessao = acao;
     }
 
+    /**
+     * Define o que acontece ao clicar em "Minhas Categorias" (RF011).
+     *
+     * @param acao ação a executar
+     */
+    public void definirAoAbrirCategorias(Runnable acao) {
+        botaoCategorias.addActionListener(evento -> acao.run());
+    }
+
     /** Busca de novo a biblioteca inteira, sem filtros, para mostrar dados atualizados. */
     public void recarregar() {
+        recarregar(null);
+    }
+
+    /**
+     * Busca de novo a biblioteca e mostra só os jogos de uma categoria, como ao clicar em
+     * "Ver jogos" na lista de categorias.
+     *
+     * @param categoriaId categoria escolhida
+     * @see RF011
+     */
+    public void mostrarCategoria(int categoriaId) {
+        recarregar(categoriaId);
+    }
+
+    private void recarregar(Integer categoriaId) {
+        semDisparar(() -> {
+            campoPlataforma.definirOpcoes(PADRAO_PLATAFORMA,
+                    Arrays.stream(Plataforma.values()).map(Plataforma::rotulo).toList());
+            // Os gêneros e as categorias são refeitos quando os dados chegam.
+            campoGenero.definirOpcoes(PADRAO_GENERO, List.of());
+            campoCategoria.definirOpcoes(PADRAO_CATEGORIA, List.of());
+            escolherStatus(null);
+        });
+        new Tarefa<>(() -> new DadosIniciais(itens.listar(FiltroItemDTO.semFiltro()),
+                categorias.listar(null)), dados -> aplicar(dados, categoriaId),
+                this::tratarErro).execute();
+    }
+
+    private void aplicar(DadosIniciais dados, Integer categoriaId) {
+        categoriasDoUsuario = dados.categorias();
+        List<Integer> ids = categoriasDoUsuario.stream().map(ResumoCategoriaDTO::id).toList();
+        int posicao = ids.indexOf(categoriaId);
+        semDisparar(() -> {
+            atualizarGeneros(dados.todos());
+            campoCategoria.definirOpcoes(PADRAO_CATEGORIA,
+                    categoriasDoUsuario.stream().map(ResumoCategoriaDTO::nome).toList());
+            // A primeira opção da caixa é a que não filtra.
+            campoCategoria.setSelectedIndex(posicao + 1);
+        });
+        if (posicao >= 0) {
+            carregar(montarFiltro());
+        } else {
+            exibir(dados.todos(), FiltroItemDTO.semFiltro());
+        }
+    }
+
+    /** Muda as caixas e os botões de filtro sem consultar a biblioteca a cada mudança. */
+    private void semDisparar(Runnable ajuste) {
+        // Guarda o valor anterior, porque um ajuste pode estar dentro de outro.
+        boolean anterior = ajustandoFiltros;
         ajustandoFiltros = true;
-        campoPlataforma.definirOpcoes(PADRAO_PLATAFORMA,
-                Arrays.stream(Plataforma.values()).map(Plataforma::rotulo).toList());
-        // Os gêneros vêm da própria biblioteca e são refeitos quando ela chega.
-        campoGenero.definirOpcoes(PADRAO_GENERO, List.of());
-        ajustandoFiltros = false;
-        escolherStatus(null);
+        ajuste.run();
+        ajustandoFiltros = anterior;
     }
 
     private JPanel criarTopo() {
@@ -141,6 +208,8 @@ public class BibliotecaListaView extends JPanel {
         textos.add(new Rotulo("Seus jogos, suas próximas conquistas.", Tema.TEXTO_SECUNDARIO));
         JPanel botao = painel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
         botao.add(botaoCatalogo);
+        botao.add(Box.createHorizontalStrut(ESPACO_PEQUENO));
+        botao.add(botaoCategorias);
         JPanel cabecalho = painel(new BorderLayout());
         cabecalho.add(textos, BorderLayout.WEST);
         cabecalho.add(botao, BorderLayout.EAST);
@@ -150,9 +219,11 @@ public class BibliotecaListaView extends JPanel {
     private JPanel criarFiltros() {
         campoPlataforma.addActionListener(evento -> aoMudarFiltro());
         campoGenero.addActionListener(evento -> aoMudarFiltro());
-        JPanel caixas = painel(new GridLayout(1, 2, ESPACO, 0));
+        campoCategoria.addActionListener(evento -> aoMudarFiltro());
+        JPanel caixas = painel(new GridLayout(2, 2, ESPACO, ESPACO));
         caixas.add(campoRotulado("Plataforma", campoPlataforma));
         caixas.add(campoRotulado("Gênero", campoGenero));
+        caixas.add(campoRotulado("Categoria", campoCategoria));
         JPanel filtros = painel(new BorderLayout(0, ESPACO));
         filtros.add(caixas, BorderLayout.NORTH);
         filtros.add(campoRotulado("Status de conclusão", criarBotoesStatus()),
@@ -211,11 +282,13 @@ public class BibliotecaListaView extends JPanel {
     private FiltroItemDTO montarFiltro() {
         int plataforma = campoPlataforma.getSelectedIndex();
         int genero = campoGenero.getSelectedIndex();
+        int categoria = campoCategoria.getSelectedIndex();
         // A primeira opção de cada caixa é a que não filtra.
         return new FiltroItemDTO(
                 plataforma <= 0 ? null : Plataforma.values()[plataforma - 1],
                 genero <= 0 ? null : (String) campoGenero.getSelectedItem(),
-                statusEscolhido);
+                statusEscolhido,
+                categoria <= 0 ? null : categoriasDoUsuario.get(categoria - 1).id());
     }
 
     private void carregar(FiltroItemDTO filtro) {
@@ -241,10 +314,8 @@ public class BibliotecaListaView extends JPanel {
     }
 
     private void atualizarGeneros(List<ItemDTO> todos) {
-        ajustandoFiltros = true;
-        campoGenero.definirOpcoes(PADRAO_GENERO, todos.stream()
-                .map(item -> item.jogo().genero()).distinct().sorted().toList());
-        ajustandoFiltros = false;
+        semDisparar(() -> campoGenero.definirOpcoes(PADRAO_GENERO, todos.stream()
+                .map(item -> item.jogo().genero()).distinct().sorted().toList()));
     }
 
     private void mostrarDetalhes(ItemDTO item) {
@@ -254,7 +325,9 @@ public class BibliotecaListaView extends JPanel {
                 "Desenvolvedora: " + item.jogo().desenvolvedora(),
                 "Ano de lançamento: " + item.jogo().ano(),
                 "Status: " + item.status().rotulo(),
-                "Tempo jogado: " + TempoJogado.formatar(item.tempoJogadoMin())));
+                "Tempo jogado: " + TempoJogado.formatar(item.tempoJogadoMin()),
+                "Categoria: " + (item.categoria() == null
+                        ? SEM_CATEGORIA : item.categoria().nome())));
     }
 
     private void confirmarExclusao(ItemDTO item) {
@@ -297,5 +370,14 @@ public class BibliotecaListaView extends JPanel {
         JPanel painel = new JPanel(layout);
         painel.setOpaque(false);
         return painel;
+    }
+
+    /**
+     * Dados buscados ao abrir a biblioteca, para montar os filtros.
+     *
+     * @param todos todos os itens, de onde vêm os gêneros
+     * @param categorias categorias do usuário
+     */
+    private record DadosIniciais(List<ItemDTO> todos, List<ResumoCategoriaDTO> categorias) {
     }
 }

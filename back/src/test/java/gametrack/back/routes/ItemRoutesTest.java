@@ -133,12 +133,16 @@ class ItemRoutesTest {
     @Test
     void deveAplicarETirarACategoriaDoItem() throws Exception {
         enviar("POST", "/itens", ITEM_VALIDO, dono);
-        categorias.inserir(new Categoria(null, 7, "Coop"));
+        categorias.inserir(new Categoria(null, 7, "Coop", null));
 
         conferir(enviar("PUT", "/itens/1/categoria", "{\"categoriaId\":1}", dono),
                 200, Mensagens.CATEGORIA_APLICADA_SUCESSO);
         assertTrue(enviar("GET", "/itens/1", null, dono).body()
                 .endsWith("\"tempoJogadoMin\":0,\"categoria\":{\"id\":1,\"nome\":\"Coop\"}}"));
+        assertEquals(1, contarItens("/itens?categoria=1"));
+        assertEquals(0, contarItens("/itens?categoria=2"));
+        conferir(enviar("GET", "/itens?categoria=abc", null, dono),
+                400, Mensagens.CATEGORIA_FILTRO_INVALIDA);
         conferir(enviar("PUT", "/itens/1/categoria", "{\"categoriaId\":null}", dono),
                 200, Mensagens.CATEGORIA_REMOVIDA_SUCESSO);
         assertTrue(enviar("GET", "/itens/1", null, dono).body().endsWith("\"tempoJogadoMin\":0}"));
@@ -178,6 +182,12 @@ class ItemRoutesTest {
         }
         assertEquals(405, enviar("DELETE", "/itens", null, dono).statusCode());
         assertEquals(405, enviar("POST", "/itens/1", ITEM_VALIDO, dono).statusCode());
+    }
+
+    /** Conta os itens da lista pelo identificador de cada um, que aparece uma vez por item. */
+    private int contarItens(String caminho) throws Exception {
+        String corpo = enviar("GET", caminho, null, dono).body();
+        return corpo.split("\"plataforma\"", -1).length - 1;
     }
 
     private void conferir(HttpResponse<String> resposta, int status, String mensagem) {
