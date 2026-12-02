@@ -6,6 +6,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -15,6 +16,9 @@ import java.util.List;
  * {@link PersistenciaException}.
  */
 final class ConsultaSql {
+
+    /** Código do MySQL para violação de chave única (ER_DUP_ENTRY). */
+    private static final int ERRO_CHAVE_DUPLICADA = 1062;
 
     private final StringBuilder sql;
     private final List<Object> parametros = new ArrayList<>();
@@ -46,9 +50,10 @@ final class ConsultaSql {
         }
     }
 
+    /** Acrescenta um trecho com os seus valores; um valor nulo é gravado como NULL. */
     void acrescentar(String trecho, Object... valores) {
         sql.append(trecho);
-        parametros.addAll(List.of(valores));
+        parametros.addAll(Arrays.asList(valores));
     }
 
     /** Executa a consulta e converte cada linha com o leitor. */
@@ -69,8 +74,18 @@ final class ConsultaSql {
         try (PreparedStatement stmt = preparar(conexao)) {
             return stmt.executeUpdate();
         } catch (SQLException e) {
-            throw new PersistenciaException(e);
+            throw converterFalha(e);
         }
+    }
+
+    /**
+     * Converte a falha de uma gravação, separando a violação de chave única, que o service
+     * transforma em mensagem para o usuário.
+     */
+    static PersistenciaException converterFalha(SQLException erro) {
+        return erro.getErrorCode() == ERRO_CHAVE_DUPLICADA
+                ? new RegistroDuplicadoException(erro)
+                : new PersistenciaException(erro);
     }
 
     private PreparedStatement preparar(Connection conexao) throws SQLException {

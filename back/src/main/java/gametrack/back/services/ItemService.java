@@ -2,6 +2,8 @@ package gametrack.back.services;
 
 import gametrack.back.config.Mensagens;
 import gametrack.back.model.AlteracaoItemDTO;
+import gametrack.back.model.AplicacaoCategoriaDTO;
+import gametrack.back.model.Categoria;
 import gametrack.back.model.FiltroBiblioteca;
 import gametrack.back.model.FiltroItemDTO;
 import gametrack.back.model.ItemBiblioteca;
@@ -10,6 +12,7 @@ import gametrack.back.model.Jogo;
 import gametrack.back.model.NovoItemDTO;
 import gametrack.back.model.Plataforma;
 import gametrack.back.model.Status;
+import gametrack.back.repositories.CategoriaRepository;
 import gametrack.back.repositories.ItemRepository;
 import gametrack.back.repositories.JogoRepository;
 import gametrack.back.seguranca.AutenticacaoException;
@@ -25,21 +28,26 @@ import java.util.function.Function;
  * @see RF008
  * @see RF009
  * @see RF010
+ * @see RF011.1
  */
 public class ItemService {
 
     private final ItemRepository itemRepository;
     private final JogoRepository jogoRepository;
+    private final CategoriaRepository categoriaRepository;
 
     /**
      * Constrói o serviço injetando os repositórios.
      *
      * @param itemRepository repositório dos itens
      * @param jogoRepository repositório do catálogo, para conferir o jogo escolhido
+     * @param categoriaRepository repositório das categorias, para conferir a escolhida
      */
-    public ItemService(ItemRepository itemRepository, JogoRepository jogoRepository) {
+    public ItemService(ItemRepository itemRepository, JogoRepository jogoRepository,
+            CategoriaRepository categoriaRepository) {
         this.itemRepository = itemRepository;
         this.jogoRepository = jogoRepository;
+        this.categoriaRepository = categoriaRepository;
     }
 
     /**
@@ -52,7 +60,7 @@ public class ItemService {
      * @throws NegocioException se a plataforma ou o status do filtro não existirem
      */
     public List<ItemDTO> listar(Integer usuarioId, FiltroItemDTO filtro) {
-        int dono = exigirUsuario(usuarioId);
+        int dono = UsuarioAutenticado.exigir(usuarioId);
         FiltroItemDTO recebido = filtro != null ? filtro : new FiltroItemDTO(null, null, null);
         FiltroBiblioteca criterios = new FiltroBiblioteca(
                 converterOpcional(recebido.plataforma(), this::plataforma),
@@ -72,7 +80,7 @@ public class ItemService {
      * @throws NaoEncontradoException se o item não existir ou for de outro usuário
      */
     public ItemDTO buscarPorId(Integer usuarioId, int itemId) {
-        return ItemDTO.deEntidade(buscarDoDono(exigirUsuario(usuarioId), itemId));
+        return ItemDTO.deEntidade(buscarDoDono(UsuarioAutenticado.exigir(usuarioId), itemId));
     }
 
     /**
@@ -85,7 +93,7 @@ public class ItemService {
      * @throws NaoEncontradoException se o jogo não estiver no catálogo
      */
     public void cadastrar(Integer usuarioId, NovoItemDTO dados) {
-        int dono = exigirUsuario(usuarioId);
+        int dono = UsuarioAutenticado.exigir(usuarioId);
         if (dados == null || dados.jogoId() == null) {
             throw new NegocioException(Mensagens.ITEM_SEM_JOGO);
         }
@@ -112,7 +120,7 @@ public class ItemService {
      * @throws NaoEncontradoException se o item não existir ou for de outro usuário
      */
     public void alterar(Integer usuarioId, int itemId, AlteracaoItemDTO dados) {
-        int dono = exigirUsuario(usuarioId);
+        int dono = UsuarioAutenticado.exigir(usuarioId);
         if (dados == null || (eVazio(dados.status()) && dados.minutos() == null)) {
             throw new NegocioException(Mensagens.ALTERACAO_VAZIA);
         }
@@ -137,23 +145,49 @@ public class ItemService {
      * @throws NaoEncontradoException se o item não existir ou for de outro usuário
      */
     public void excluir(Integer usuarioId, int itemId) {
-        buscarDoDono(exigirUsuario(usuarioId), itemId);
+        buscarDoDono(UsuarioAutenticado.exigir(usuarioId), itemId);
         if (!itemRepository.excluir(itemId)) {
             throw itemNaoEncontrado();
         }
+    }
+
+    /**
+     * Aplica uma categoria do usuário a um item da sua biblioteca, ou tira a categoria do item.
+     * A categoria de outro usuário é tratada como inexistente.
+     *
+     * @param usuarioId identificador do usuário autenticado na sessão
+     * @param itemId identificador do item
+     * @param dados categoria escolhida; categoria nula tira a categoria do item
+     * @throws AutenticacaoException se não houver usuário autenticado
+     * @throws NegocioException se o corpo da requisição faltar
+     * @throws NaoEncontradoException se o item ou a categoria não existirem ou forem de
+     *     outro usuário
+     */
+    public void aplicarCategoria(Integer usuarioId, int itemId, AplicacaoCategoriaDTO dados) {
+        int dono = UsuarioAutenticado.exigir(usuarioId);
+        if (dados == null) {
+            throw new NegocioException(Mensagens.CORPO_INVALIDO);
+        }
+        ItemBiblioteca item = buscarDoDono(dono, itemId);
+        item.setCategoria(dados.categoriaId() == null
+                ? null
+                : categoriaDoDono(dono, dados.categoriaId()));
+        if (!itemRepository.atualizar(item)) {
+            throw itemNaoEncontrado();
+        }
+    }
+
+    private Categoria categoriaDoDono(int dono, int categoriaId) {
+        return categoriaRepository.buscarPorId(categoriaId)
+                .filter(categoria -> categoria.usuarioId() == dono)
+                .orElseThrow(() -> new NaoEncontradoException(
+                        Mensagens.CATEGORIA_NAO_ENCONTRADA));
     }
 
     private ItemBiblioteca buscarDoDono(int dono, int itemId) {
         return itemRepository.buscarPorId(itemId)
                 .filter(item -> item.getUsuarioId() == dono)
                 .orElseThrow(this::itemNaoEncontrado);
-    }
-
-    private int exigirUsuario(Integer usuarioId) {
-        if (usuarioId == null || usuarioId <= 0) {
-            throw new AutenticacaoException();
-        }
-        return usuarioId;
     }
 
     private Plataforma plataformaObrigatoria(String nome) {

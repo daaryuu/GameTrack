@@ -3,14 +3,17 @@ package gametrack.back;
 import com.sun.net.httpserver.HttpServer;
 import gametrack.back.config.Configuracao;
 import gametrack.back.config.Mensagens;
+import gametrack.back.controllers.CategoriaController;
 import gametrack.back.controllers.ItemController;
 import gametrack.back.controllers.JogoController;
 import gametrack.back.controllers.SessaoController;
 import gametrack.back.controllers.UsuarioController;
+import gametrack.back.repositories.CategoriaRepositoryJdbc;
 import gametrack.back.repositories.ItemRepositoryJdbc;
 import gametrack.back.repositories.JogoRepositoryJdbc;
 import gametrack.back.repositories.UsuarioRepository;
 import gametrack.back.repositories.UsuarioRepositoryJdbc;
+import gametrack.back.routes.CategoriaRoutes;
 import gametrack.back.routes.ItemRoutes;
 import gametrack.back.routes.JogoRoutes;
 import gametrack.back.routes.SessaoRoutes;
@@ -19,6 +22,7 @@ import gametrack.back.seguranca.BcryptCriptografiaSenha;
 import gametrack.back.seguranca.SessoesEmMemoria;
 import gametrack.back.seguranca.VerificadorAutenticacao;
 import gametrack.back.services.AutenticacaoService;
+import gametrack.back.services.CategoriaService;
 import gametrack.back.services.ItemService;
 import gametrack.back.services.JogoService;
 import gametrack.back.services.UsuarioService;
@@ -42,6 +46,7 @@ import java.util.logging.Logger;
  * @see RF008
  * @see RF009
  * @see RF010
+ * @see RF011
  */
 public final class Servidor {
 
@@ -70,6 +75,7 @@ public final class Servidor {
         usuarioService.garantirAdministrador(configuracao::senhaAdministrador);
         montarRotasDeJogo(conexao, sessoes).registrar(servidor);
         montarRotasDaBiblioteca(conexao, sessoes).registrar(servidor);
+        montarRotasDeCategoria(conexao, sessoes).registrar(servidor);
         new UsuarioRoutes(new UsuarioController(usuarioService)).registrar(servidor);
         montarRotasDeSessao(conexao, sessoes).registrar(servidor);
         // Executor padrão: uma requisição por vez, o que protege a conexão JDBC compartilhada.
@@ -94,9 +100,15 @@ public final class Servidor {
 
     private static ItemRoutes montarRotasDaBiblioteca(
             Connection conexao, VerificadorAutenticacao verificador) {
-        ItemService service = new ItemService(
-                new ItemRepositoryJdbc(conexao), new JogoRepositoryJdbc(conexao));
+        ItemService service = new ItemService(new ItemRepositoryJdbc(conexao),
+                new JogoRepositoryJdbc(conexao), new CategoriaRepositoryJdbc(conexao));
         return new ItemRoutes(new ItemController(service), verificador);
+    }
+
+    private static CategoriaRoutes montarRotasDeCategoria(
+            Connection conexao, VerificadorAutenticacao verificador) {
+        CategoriaService service = new CategoriaService(new CategoriaRepositoryJdbc(conexao));
+        return new CategoriaRoutes(new CategoriaController(service), verificador);
     }
 
     private static SessaoRoutes montarRotasDeSessao(

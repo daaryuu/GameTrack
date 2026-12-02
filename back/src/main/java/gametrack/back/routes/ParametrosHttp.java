@@ -42,9 +42,14 @@ final class ParametrosHttp {
      * encontrado.
      */
     static int idNoCaminho(HttpExchange troca, String prefixo, String naoEncontrado) {
-        String id = troca.getRequestURI().getPath().substring(prefixo.length());
+        return idNoTrecho(troca.getRequestURI().getPath().substring(prefixo.length()),
+                naoEncontrado);
+    }
+
+    /** Converte o trecho do caminho em identificador, como em {@link #idNoCaminho}. */
+    static int idNoTrecho(String trecho, String naoEncontrado) {
         try {
-            return Integer.parseInt(id);
+            return Integer.parseInt(trecho);
         } catch (NumberFormatException e) {
             throw new NaoEncontradoException(naoEncontrado);
         }

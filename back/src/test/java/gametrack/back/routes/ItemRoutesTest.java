@@ -6,7 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.sun.net.httpserver.HttpServer;
 import gametrack.back.config.Mensagens;
 import gametrack.back.controllers.ItemController;
+import gametrack.back.model.Categoria;
 import gametrack.back.model.Jogo;
+import gametrack.back.repositories.CategoriaRepositoryFalso;
 import gametrack.back.repositories.ItemRepositoryFalso;
 import gametrack.back.repositories.JogoRepositoryFalso;
 import gametrack.back.seguranca.SessoesEmMemoria;
@@ -32,6 +34,7 @@ import org.junit.jupiter.api.Test;
  * @see RF008
  * @see RF009
  * @see RF010
+ * @see RF011.1
  * @see RNF003
  */
 class ItemRoutesTest {
@@ -43,6 +46,7 @@ class ItemRoutesTest {
     private final SessoesEmMemoria sessoes =
             new SessoesEmMemoria(Duration.ofMinutes(30), Clock.systemUTC());
     private final ItemRepositoryFalso itens = new ItemRepositoryFalso();
+    private final CategoriaRepositoryFalso categorias = new CategoriaRepositoryFalso();
     private HttpServer servidor;
     private String dono;
     private String outroUsuario;
@@ -52,7 +56,7 @@ class ItemRoutesTest {
         JogoRepositoryFalso jogos = new JogoRepositoryFalso(filtro -> List.of());
         jogos.definirGravado(HADES);
         servidor = HttpServer.create(new InetSocketAddress("localhost", PORTA_LIVRE), 0);
-        new ItemRoutes(new ItemController(new ItemService(itens, jogos)), sessoes)
+        new ItemRoutes(new ItemController(new ItemService(itens, jogos, categorias)), sessoes)
                 .registrar(servidor);
         servidor.start();
         dono = "Bearer " + sessoes.abrir(7);
@@ -124,6 +128,37 @@ class ItemRoutesTest {
         assertEquals(404, enviar("DELETE", "/itens/1", null, outroUsuario).statusCode());
         assertEquals(1, itens.itens().size());
         assertEquals(0, itens.itens().get(0).getTempoJogadoMin());
+    }
+
+    @Test
+    void deveAplicarETirarACategoriaDoItem() throws Exception {
+        enviar("POST", "/itens", ITEM_VALIDO, dono);
+        categorias.inserir(new Categoria(null, 7, "Coop"));
+
+        conferir(enviar("PUT", "/itens/1/categoria", "{\"categoriaId\":1}", dono),
+                200, Mensagens.CATEGORIA_APLICADA_SUCESSO);
+        assertTrue(enviar("GET", "/itens/1", null, dono).body()
+                .endsWith("\"tempoJogadoMin\":0,\"categoria\":{\"id\":1,\"nome\":\"Coop\"}}"));
+        conferir(enviar("PUT", "/itens/1/categoria", "{\"categoriaId\":null}", dono),
+                200, Mensagens.CATEGORIA_REMOVIDA_SUCESSO);
+        assertTrue(enviar("GET", "/itens/1", null, dono).body().endsWith("\"tempoJogadoMin\":0}"));
+    }
+
+    @Test
+    void deveRecusarCategoriaInvalidaNoItem() throws Exception {
+        enviar("POST", "/itens", ITEM_VALIDO, dono);
+
+        conferir(enviar("PUT", "/itens/1/categoria", "{\"categoriaId\":9}", dono),
+                404, Mensagens.CATEGORIA_NAO_ENCONTRADA);
+        conferir(enviar("PUT", "/itens/1/categoria", "", dono), 400, Mensagens.CORPO_INVALIDO);
+        conferir(enviar("PUT", "/itens/1/categoria", "{\"categoriaId\":\"x\"}", dono),
+                400, Mensagens.CORPO_INVALIDO);
+        for (String caminho : List.of("/itens/categoria", "/itens/abc/categoria",
+                "/itens/2/categoria")) {
+            conferir(enviar("PUT", caminho, "{}", dono), 404, Mensagens.ITEM_NAO_ENCONTRADO);
+        }
+        assertEquals(405, enviar("GET", "/itens/1/categoria", null, dono).statusCode());
+        assertEquals(401, enviar("PUT", "/itens/1/categoria", "{}", null).statusCode());
     }
 
     @Test

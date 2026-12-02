@@ -4,6 +4,7 @@ package gametrack.back.repositories;
  * Exceção lançada quando o banco recusa um registro por violar uma chave única.
  *
  * @see RF001.1
+ * @see RF011
  */
 public class RegistroDuplicadoException extends PersistenciaException {
 
