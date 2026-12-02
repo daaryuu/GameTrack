@@ -1,0 +1,100 @@
+package gametrack.front.view;
+
+import gametrack.front.cliente.ItemCliente;
+import gametrack.front.componentes.CaixaOpcoes;
+import gametrack.front.componentes.CampoTextoComDica;
+import gametrack.front.componentes.PainelArredondado;
+import gametrack.front.componentes.Rotulo;
+import gametrack.front.componentes.Tema;
+import gametrack.front.dto.AlteracaoItemDTO;
+import gametrack.front.dto.ItemDTO;
+import gametrack.front.dto.Status;
+import java.awt.BorderLayout;
+import java.util.Arrays;
+import java.util.OptionalInt;
+import javax.swing.BorderFactory;
+import javax.swing.JPanel;
+
+/**
+ * Tela de alteração de item da biblioteca. O usuário troca o status e informa as horas
+ * jogadas na sessão, que são somadas ao total (RF009.2). Ao abrir, busca os dados atuais do
+ * item, como no diagrama de sequência do RF009.
+ *
+ * @see RF009
+ */
+public class ItemAlteracaoView extends FormularioItem {
+
+    private static final Textos TEXTOS = new Textos("Alterar jogo",
+            "Atualize o status e informe o tempo jogado nesta sessão.", "Salvar alterações",
+            "Não foi possível salvar as alterações");
+    private static final String TEMPO_INVALIDO =
+            "Informe o tempo da sessão em horas, de 0 a 24, como 1,5.";
+    private static final String ITEM_ALTERADO = "Item alterado com sucesso!";
+    private static final String ALTERACOES_SALVAS = "As alterações foram salvas.";
+    private static final int MARGEM = 14;
+
+    private final ItemCliente itens;
+    private final int itemId;
+    private final Rotulo resumo = new Rotulo("Carregando…", Tema.TEXTO);
+    private final Rotulo totalJogado = new Rotulo(" ", Tema.TEXTO_SECUNDARIO);
+    private final CaixaOpcoes campoStatus = new CaixaOpcoes();
+    private final CampoTextoComDica campoHoras = new CampoTextoComDica("0");
+
+    /**
+     * Monta a tela e carrega os dados atuais do item.
+     *
+     * @param itens acesso à biblioteca
+     * @param itemId identificador do item
+     */
+    public ItemAlteracaoView(ItemCliente itens, int itemId) {
+        super(TEXTOS);
+        this.itens = itens;
+        this.itemId = itemId;
+        adicionar(criarResumo());
+        adicionarCampo("Status", campoStatus);
+        adicionarCampo("Tempo jogado nesta sessão (opcional)", criarCampoHoras());
+        adicionar(totalJogado);
+        adicionarBotoes(this::salvar);
+        aguardarDados();
+        executar(() -> itens.buscarPorId(itemId), this::preencher);
+    }
+
+    private PainelArredondado criarResumo() {
+        PainelArredondado caixa = new PainelArredondado(Tema.FUNDO_CARTAO, Tema.FUNDO_CARTAO);
+        caixa.setBorder(BorderFactory.createEmptyBorder(MARGEM, MARGEM, MARGEM, MARGEM));
+        caixa.add(resumo, BorderLayout.CENTER);
+        return caixa;
+    }
+
+    private JPanel criarCampoHoras() {
+        JPanel painel = new JPanel(new BorderLayout(MARGEM, 0));
+        painel.setOpaque(false);
+        painel.add(campoHoras, BorderLayout.CENTER);
+        painel.add(new Rotulo("horas", Tema.TEXTO_SECUNDARIO), BorderLayout.EAST);
+        return painel;
+    }
+
+    private void preencher(ItemDTO item) {
+        resumo.setText(item.jogo().titulo() + " · " + item.plataforma().rotulo());
+        campoStatus.removeAllItems();
+        Arrays.stream(Status.values()).map(Status::rotulo).forEach(campoStatus::addItem);
+        campoStatus.setSelectedIndex(item.status().ordinal());
+        totalJogado.setText("Total jogado até agora: "
+                + TempoJogado.formatar(item.tempoJogadoMin()));
+        liberarConfirmacao();
+    }
+
+    private void salvar() {
+        OptionalInt minutos = TempoJogado.minutosDeHoras(campoHoras.getText());
+        if (minutos.isEmpty()) {
+            informarErro(TEMPO_INVALIDO);
+            return;
+        }
+        Status status = Status.values()[campoStatus.getSelectedIndex()];
+        AlteracaoItemDTO dados = new AlteracaoItemDTO(status, minutos.getAsInt());
+        executar(() -> {
+            itens.alterar(itemId, dados);
+            return dados;
+        }, alterado -> concluir(ITEM_ALTERADO, ALTERACOES_SALVAS));
+    }
+}

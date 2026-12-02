@@ -80,7 +80,21 @@ public final class Dialogo extends JDialog {
      * @param titulo mensagem exibida
      */
     public static void informar(Component pai, String titulo) {
+        informar(pai, titulo, null);
+    }
+
+    /**
+     * Exibe uma mensagem com uma explicação abaixo dela e o botão "Ok".
+     *
+     * @param pai componente sobre o qual a janela aparece
+     * @param titulo mensagem exibida
+     * @param explicacao texto de apoio, ou nulo para não exibir
+     */
+    public static void informar(Component pai, String titulo, String explicacao) {
         Dialogo dialogo = new Dialogo(pai, titulo);
+        if (explicacao != null) {
+            dialogo.adicionarTexto(explicacao);
+        }
         dialogo.adicionarBotao("Ok", Tema.LILAS, dialogo::dispose)
                 .setForeground(Tema.TEXTO_ESCURO);
         dialogo.exibir(pai);

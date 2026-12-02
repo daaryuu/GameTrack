@@ -1,0 +1,99 @@
+package gametrack.front.cliente;
+
+import gametrack.front.dto.AlteracaoItemDTO;
+import gametrack.front.dto.FiltroItemDTO;
+import gametrack.front.dto.ItemDTO;
+import gametrack.front.dto.JogoDTO;
+import gametrack.front.dto.NovoItemDTO;
+import gametrack.front.dto.Status;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Implementação de {@link ItemCliente} que guarda os itens em memória e imita as respostas do
+ * servidor. Serve para desenvolver e testar as telas sem o servidor. Como não há sessão, todos
+ * os itens pertencem a quem estiver usando o programa, e somem ao fechá-lo.
+ *
+ * @see RF007
+ * @see RF008
+ * @see RF009
+ * @see RF010
+ */
+public class ItemClienteFalso implements ItemCliente {
+
+    private static final int MINUTOS_MAXIMOS_SESSAO = 1440;
+
+    private final JogoCliente catalogo;
+    private final Map<Integer, ItemDTO> itens = new LinkedHashMap<>();
+    private int proximoId = 1;
+
+    /**
+     * Cria o cliente, que busca os jogos no catálogo informado.
+     *
+     * @param catalogo catálogo de onde vêm os jogos dos itens
+     */
+    public ItemClienteFalso(JogoCliente catalogo) {
+        this.catalogo = catalogo;
+    }
+
+    @Override
+    public synchronized List<ItemDTO> listar(FiltroItemDTO filtro) {
+        return itens.values().stream()
+                .filter(item -> filtro.plataforma() == null
+                        || item.plataforma() == filtro.plataforma())
+                .filter(item -> filtro.status() == null || item.status() == filtro.status())
+                .filter(item -> filtro.genero() == null
+                        || item.jogo().genero().equalsIgnoreCase(filtro.genero()))
+                .sorted(Comparator.comparing((ItemDTO item) -> item.jogo().titulo()))
+                .toList();
+    }
+
+    @Override
+    public synchronized ItemDTO buscarPorId(int id) {
+        ItemDTO item = itens.get(id);
+        if (item == null) {
+            throw new ErroServidorException("Item não encontrado!");
+        }
+        return item;
+    }
+
+    @Override
+    public synchronized void cadastrar(NovoItemDTO dados) {
+        if (dados.jogoId() == null) {
+            throw new ErroServidorException("Escolha um jogo do catálogo!");
+        }
+        if (dados.plataforma() == null) {
+            throw new ErroServidorException("Informe a plataforma!");
+        }
+        JogoDTO jogo = catalogo.buscarPorId(dados.jogoId());
+        boolean repetido = itens.values().stream().anyMatch(item ->
+                item.jogo().id().equals(jogo.id()) && item.plataforma() == dados.plataforma());
+        if (repetido) {
+            throw new ErroServidorException(
+                    "Este jogo já está na sua biblioteca nessa plataforma!");
+        }
+        int id = proximoId++;
+        itens.put(id, new ItemDTO(id, jogo, dados.plataforma(), Status.BACKLOG, 0));
+    }
+
+    @Override
+    public synchronized void alterar(int id, AlteracaoItemDTO dados) {
+        ItemDTO atual = buscarPorId(id);
+        int minutos = dados.minutos() == null ? 0 : dados.minutos();
+        if (minutos < 0 || minutos > MINUTOS_MAXIMOS_SESSAO) {
+            throw new ErroServidorException(
+                    "O tempo jogado na sessão deve ser de 0 a 1440 minutos!");
+        }
+        Status status = dados.status() == null ? atual.status() : dados.status();
+        itens.put(id, new ItemDTO(id, atual.jogo(), atual.plataforma(), status,
+                atual.tempoJogadoMin() + minutos));
+    }
+
+    @Override
+    public synchronized void excluir(int id) {
+        buscarPorId(id);
+        itens.remove(id);
+    }
+}

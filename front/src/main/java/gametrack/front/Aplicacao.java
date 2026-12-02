@@ -1,6 +1,9 @@
 package gametrack.front;
 
+import gametrack.front.cliente.Clientes;
 import gametrack.front.cliente.ConexaoHttp;
+import gametrack.front.cliente.ItemClienteFalso;
+import gametrack.front.cliente.ItemClienteHttp;
 import gametrack.front.cliente.JogoClienteFalso;
 import gametrack.front.cliente.JogoClienteHttp;
 import gametrack.front.cliente.SessaoClienteHttp;
@@ -13,8 +16,8 @@ import javax.swing.SwingUtilities;
 
 /**
  * Ponto de entrada da interface do GameTrack. Abre na tela de login.
- * Sem argumentos, usa contas e jogos em memória. Com o endereço do servidor como primeiro
- * argumento (por exemplo, http://localhost:8080), fala com o servidor de verdade.
+ * Sem argumentos, usa contas, jogos e biblioteca em memória. Com o endereço do servidor como
+ * primeiro argumento (por exemplo, http://localhost:8080), fala com o servidor de verdade.
  *
  * @see RF002
  */
@@ -43,13 +46,16 @@ public final class Aplicacao {
 
     private static PrincipalView criarTelasHttp(String urlBase) {
         ConexaoHttp conexao = new ConexaoHttp(urlBase);
-        return new PrincipalView(new UsuarioClienteHttp(conexao),
-                new SessaoClienteHttp(conexao), new JogoClienteHttp(conexao));
+        return new PrincipalView(new Clientes(new UsuarioClienteHttp(conexao),
+                new SessaoClienteHttp(conexao), new JogoClienteHttp(conexao),
+                new ItemClienteHttp(conexao)));
     }
 
     private static PrincipalView criarTelasEmMemoria() {
         UsuarioClienteFalso contas = new UsuarioClienteFalso();
-        return new PrincipalView(contas, contas, new JogoClienteFalso());
+        JogoClienteFalso catalogo = new JogoClienteFalso();
+        return new PrincipalView(new Clientes(contas, contas, catalogo,
+                new ItemClienteFalso(catalogo)));
     }
 
     private static void abrirJanela(PrincipalView telas) {

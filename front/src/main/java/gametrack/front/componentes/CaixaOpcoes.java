@@ -105,6 +105,9 @@ public class CaixaOpcoes extends JComboBox<String> {
         protected ComboPopup createPopup() {
             BasicComboPopup lista = new BasicComboPopup(comboBox);
             lista.setBorder(BorderFactory.createLineBorder(Tema.BORDA));
+            // Com a caixa em foco, o valor exibido usa as cores de seleção desta lista.
+            lista.getList().setSelectionForeground(Tema.TEXTO);
+            lista.getList().setSelectionBackground(Tema.SELECAO);
             return lista;
         }
     }

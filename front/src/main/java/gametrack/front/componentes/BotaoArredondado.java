@@ -21,7 +21,7 @@ public class BotaoArredondado extends JButton {
     private static final int PREENCHIMENTO_HORIZONTAL = 18;
     private static final float TAMANHO_FONTE = 13f;
 
-    private final Color corFundo;
+    private Color corFundo;
 
     /**
      * Cria o botão.
@@ -41,6 +41,16 @@ public class BotaoArredondado extends JButton {
         setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         setBorder(BorderFactory.createEmptyBorder(PREENCHIMENTO_VERTICAL,
                 PREENCHIMENTO_HORIZONTAL, PREENCHIMENTO_VERTICAL, PREENCHIMENTO_HORIZONTAL));
+    }
+
+    /**
+     * Troca a cor de fundo, como ao marcar uma opção.
+     *
+     * @param cor nova cor de fundo
+     */
+    public void definirCor(Color cor) {
+        this.corFundo = cor;
+        repaint();
     }
 
     @Override

@@ -2,10 +2,7 @@ package gametrack.front.cliente;
 
 import gametrack.front.dto.FiltroJogoDTO;
 import gametrack.front.dto.JogoDTO;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.StringJoiner;
 
 /**
  * Implementação de {@link JogoCliente} que fala com o servidor por HTTP.
@@ -57,18 +54,11 @@ public class JogoClienteHttp implements JogoCliente {
     }
 
     private String montarConsulta(FiltroJogoDTO filtro) {
-        StringJoiner parametros = new StringJoiner("&", "?", "");
-        parametros.setEmptyValue("");
-        adicionarParametro(parametros, "titulo", filtro.titulo());
-        adicionarParametro(parametros, "genero", filtro.genero());
-        adicionarParametro(parametros, "desenvolvedora", filtro.desenvolvedora());
-        adicionarParametro(parametros, "ano", filtro.ano());
-        return parametros.toString();
-    }
-
-    private void adicionarParametro(StringJoiner parametros, String nome, String valor) {
-        if (valor != null && !valor.isBlank()) {
-            parametros.add(nome + "=" + URLEncoder.encode(valor.trim(), StandardCharsets.UTF_8));
-        }
+        return new ConsultaHttp()
+                .com("titulo", filtro.titulo())
+                .com("genero", filtro.genero())
+                .com("desenvolvedora", filtro.desenvolvedora())
+                .com("ano", filtro.ano())
+                .toString();
     }
 }

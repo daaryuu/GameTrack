@@ -36,7 +36,7 @@ import javax.swing.JPanel;
  * @see RF003
  * @see RF005
  */
-public class JogoFormView extends JPanel {
+public class JogoFormView extends JPanel implements TelaDeEdicao {
 
     private static final Textos CADASTRO = new Textos("Cadastrar jogo",
             "Adicione um novo jogo ao catálogo com as informações abaixo.",
