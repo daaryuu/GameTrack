@@ -1,6 +1,7 @@
 package gametrack.front.cliente;
 
 import gametrack.front.dto.AlteracaoItemDTO;
+import gametrack.front.dto.CategoriaDTO;
 import gametrack.front.dto.FiltroItemDTO;
 import gametrack.front.dto.ItemDTO;
 import gametrack.front.dto.JogoDTO;
@@ -20,22 +21,26 @@ import java.util.Map;
  * @see RF008
  * @see RF009
  * @see RF010
+ * @see RF011.1
  */
 public class ItemClienteFalso implements ItemCliente {
 
     private static final int MINUTOS_MAXIMOS_SESSAO = 1440;
 
     private final JogoCliente catalogo;
+    private final CategoriaClienteFalso categorias;
     private final Map<Integer, ItemDTO> itens = new LinkedHashMap<>();
     private int proximoId = 1;
 
     /**
-     * Cria o cliente, que busca os jogos no catálogo informado.
+     * Cria o cliente, que busca os jogos no catálogo e as categorias nas do usuário.
      *
      * @param catalogo catálogo de onde vêm os jogos dos itens
+     * @param categorias categorias que podem ser aplicadas aos itens
      */
-    public ItemClienteFalso(JogoCliente catalogo) {
+    public ItemClienteFalso(JogoCliente catalogo, CategoriaClienteFalso categorias) {
         this.catalogo = catalogo;
+        this.categorias = categorias;
     }
 
     @Override
@@ -46,6 +51,8 @@ public class ItemClienteFalso implements ItemCliente {
                 .filter(item -> filtro.status() == null || item.status() == filtro.status())
                 .filter(item -> filtro.genero() == null
                         || item.jogo().genero().equalsIgnoreCase(filtro.genero()))
+                .filter(item -> filtro.categoriaId() == null
+                        || filtro.categoriaId().equals(idDaCategoria(item)))
                 .sorted(Comparator.comparing((ItemDTO item) -> item.jogo().titulo()))
                 .toList();
     }
@@ -75,7 +82,7 @@ public class ItemClienteFalso implements ItemCliente {
                     "Este jogo já está na sua biblioteca nessa plataforma!");
         }
         int id = proximoId++;
-        itens.put(id, new ItemDTO(id, jogo, dados.plataforma(), Status.BACKLOG, 0));
+        itens.put(id, new ItemDTO(id, jogo, dados.plataforma(), Status.BACKLOG, 0, null));
     }
 
     @Override
@@ -88,7 +95,15 @@ public class ItemClienteFalso implements ItemCliente {
         }
         Status status = dados.status() == null ? atual.status() : dados.status();
         itens.put(id, new ItemDTO(id, atual.jogo(), atual.plataforma(), status,
-                atual.tempoJogadoMin() + minutos));
+                atual.tempoJogadoMin() + minutos, atual.categoria()));
+    }
+
+    @Override
+    public synchronized void aplicarCategoria(int id, Integer categoriaId) {
+        ItemDTO atual = buscarPorId(id);
+        CategoriaDTO categoria = categoriaId == null ? null : categorias.buscarPorId(categoriaId);
+        itens.put(id, new ItemDTO(id, atual.jogo(), atual.plataforma(), atual.status(),
+                atual.tempoJogadoMin(), categoria));
     }
 
     @Override
@@ -106,5 +121,22 @@ public class ItemClienteFalso implements ItemCliente {
      */
     public synchronized boolean usaJogo(int jogoId) {
         return itens.values().stream().anyMatch(item -> item.jogo().id() == jogoId);
+    }
+
+    /**
+     * Conta os itens com a categoria, para a lista de categorias.
+     *
+     * @param categoriaId identificador da categoria
+     * @return quantidade de itens
+     * @see RF011
+     */
+    public synchronized int contarNaCategoria(int categoriaId) {
+        return (int) itens.values().stream()
+                .filter(item -> Integer.valueOf(categoriaId).equals(idDaCategoria(item)))
+                .count();
+    }
+
+    private static Integer idDaCategoria(ItemDTO item) {
+        return item.categoria() == null ? null : item.categoria().id();
     }
 }

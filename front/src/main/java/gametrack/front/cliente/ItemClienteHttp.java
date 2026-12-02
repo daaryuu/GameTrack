@@ -1,6 +1,7 @@
 package gametrack.front.cliente;
 
 import gametrack.front.dto.AlteracaoItemDTO;
+import gametrack.front.dto.AplicacaoCategoriaDTO;
 import gametrack.front.dto.FiltroItemDTO;
 import gametrack.front.dto.ItemDTO;
 import gametrack.front.dto.NovoItemDTO;
@@ -13,10 +14,12 @@ import java.util.List;
  * @see RF008
  * @see RF009
  * @see RF010
+ * @see RF011.1
  */
 public class ItemClienteHttp implements ItemCliente {
 
     private static final String CAMINHO_ITENS = "/itens";
+    private static final String SUFIXO_CATEGORIA = "/categoria";
 
     private final ConexaoHttp conexao;
 
@@ -35,6 +38,7 @@ public class ItemClienteHttp implements ItemCliente {
                 .com("plataforma", filtro.plataforma())
                 .com("genero", filtro.genero())
                 .com("status", filtro.status())
+                .com("categoria", filtro.categoriaId())
                 .toString();
         return List.of(conexao.get(CAMINHO_ITENS + consulta, ItemDTO[].class));
     }
@@ -52,6 +56,12 @@ public class ItemClienteHttp implements ItemCliente {
     @Override
     public void alterar(int id, AlteracaoItemDTO dados) {
         conexao.put(caminhoDoItem(id), dados);
+    }
+
+    @Override
+    public void aplicarCategoria(int id, Integer categoriaId) {
+        // Sem categoria, o corpo vai como {}, que o servidor entende como tirar a categoria.
+        conexao.put(caminhoDoItem(id) + SUFIXO_CATEGORIA, new AplicacaoCategoriaDTO(categoriaId));
     }
 
     @Override

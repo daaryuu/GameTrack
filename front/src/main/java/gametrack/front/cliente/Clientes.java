@@ -7,7 +7,8 @@ package gametrack.front.cliente;
  * @param sessoes autenticação
  * @param jogos catálogo de jogos
  * @param itens biblioteca do usuário autenticado
+ * @param categorias categorias do usuário autenticado
  */
-public record Clientes(
-        UsuarioCliente usuarios, SessaoCliente sessoes, JogoCliente jogos, ItemCliente itens) {
+public record Clientes(UsuarioCliente usuarios, SessaoCliente sessoes, JogoCliente jogos,
+        ItemCliente itens, CategoriaCliente categorias) {
 }

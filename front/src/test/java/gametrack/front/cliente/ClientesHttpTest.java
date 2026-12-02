@@ -10,14 +10,17 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import gametrack.front.dto.AlteracaoItemDTO;
 import gametrack.front.dto.CadastroUsuarioDTO;
+import gametrack.front.dto.CategoriaDTO;
 import gametrack.front.dto.CredenciaisDTO;
 import gametrack.front.dto.FiltroItemDTO;
 import gametrack.front.dto.FiltroJogoDTO;
 import gametrack.front.dto.ItemDTO;
 import gametrack.front.dto.JogoDTO;
+import gametrack.front.dto.NovaCategoriaDTO;
 import gametrack.front.dto.NovoItemDTO;
 import gametrack.front.dto.Perfil;
 import gametrack.front.dto.Plataforma;
+import gametrack.front.dto.ResumoCategoriaDTO;
 import gametrack.front.dto.Status;
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -53,6 +56,7 @@ class ClientesHttpTest {
     private SessaoCliente sessoes;
     private JogoCliente jogos;
     private ItemCliente itens;
+    private CategoriaCliente categorias;
     private volatile String credencialRecebida;
     private int status = 200;
     private String resposta = "";
@@ -71,6 +75,7 @@ class ClientesHttpTest {
         sessoes = new SessaoClienteHttp(conexao);
         jogos = new JogoClienteHttp(conexao);
         itens = new ItemClienteHttp(conexao);
+        categorias = new CategoriaClienteHttp(conexao);
     }
 
     @AfterEach
@@ -206,15 +211,16 @@ class ClientesHttpTest {
         preparar(200, "[{\"id\":1,\"jogo\":{\"id\":5,\"titulo\":\"Portal 2\","
                 + "\"genero\":\"Quebra-cabeça\","
                 + "\"desenvolvedora\":\"Valve\",\"ano\":2011},\"plataforma\":\"PC\","
-                + "\"status\":\"SENDO_JOGADO\",\"tempoJogadoMin\":90}]");
+                + "\"status\":\"SENDO_JOGADO\",\"tempoJogadoMin\":90,"
+                + "\"categoria\":{\"id\":2,\"nome\":\"Coop\"}}]");
 
         List<ItemDTO> lista = itens.listar(
-                new FiltroItemDTO(Plataforma.PC, "Ação", Status.SENDO_JOGADO));
+                new FiltroItemDTO(Plataforma.PC, "Ação", Status.SENDO_JOGADO, 2));
 
-        assertEquals("GET /itens?plataforma=PC&genero=A%C3%A7%C3%A3o&status=SENDO_JOGADO",
-                requisicaoRecebida);
-        assertEquals(new ItemDTO(1, PORTAL, Plataforma.PC, Status.SENDO_JOGADO, 90),
-                lista.get(0));
+        assertEquals("GET /itens?plataforma=PC&genero=A%C3%A7%C3%A3o&status=SENDO_JOGADO"
+                + "&categoria=2", requisicaoRecebida);
+        assertEquals(new ItemDTO(1, PORTAL, Plataforma.PC, Status.SENDO_JOGADO, 90,
+                new CategoriaDTO(2, "Coop", null)), lista.get(0));
         itens.listar(FiltroItemDTO.semFiltro());
         assertEquals("GET /itens", requisicaoRecebida);
     }
@@ -229,8 +235,29 @@ class ClientesHttpTest {
         itens.alterar(1, new AlteracaoItemDTO(Status.CONCLUIDO, 30));
         assertEquals("PUT /itens/1", requisicaoRecebida);
         assertEquals("{\"status\":\"CONCLUIDO\",\"minutos\":30}", corpoRecebido);
+        itens.aplicarCategoria(1, 3);
+        assertEquals("PUT /itens/1/categoria", requisicaoRecebida);
+        assertEquals("{\"categoriaId\":3}", corpoRecebido);
+        itens.aplicarCategoria(1, null);
+        assertEquals("{}", corpoRecebido);
         itens.excluir(1);
         assertEquals("DELETE /itens/1", requisicaoRecebida);
+    }
+
+    @Test
+    void deveListarECriarCategorias() {
+        preparar(200, "[{\"id\":2,\"nome\":\"Coop\",\"descricao\":\"Com amigos\","
+                + "\"jogos\":3},{\"id\":1,\"nome\":\"Difíceis\",\"jogos\":0}]");
+
+        assertEquals(List.of(new ResumoCategoriaDTO(2, "Coop", "Com amigos", 3),
+                new ResumoCategoriaDTO(1, "Difíceis", null, 0)), categorias.listar(null));
+        assertEquals("GET /categorias", requisicaoRecebida);
+        categorias.listar(" difí ");
+        assertEquals("GET /categorias?nome=dif%C3%AD", requisicaoRecebida);
+        preparar(201, "{\"mensagem\":\"Categoria criada com sucesso!\"}");
+        categorias.criar(new NovaCategoriaDTO("Coop", null));
+        assertEquals("POST /categorias", requisicaoRecebida);
+        assertEquals("{\"nome\":\"Coop\"}", corpoRecebido);
     }
 
     private void preparar(int novoStatus, String novaResposta) {

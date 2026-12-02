@@ -30,7 +30,8 @@ public class ItemRepositoryJdbc implements ItemRepository {
     private static final String SQL_BASE_CONSULTA =
             "SELECT i.id, i.usuario_id, i.plataforma, i.status, i.tempo_jogado_min,"
                     + " j.id AS jogo_id, j.titulo, j.genero, j.desenvolvedora, j.ano,"
-                    + " c.id AS categoria_id, c.nome AS categoria_nome"
+                    + " c.id AS categoria_id, c.nome AS categoria_nome,"
+                    + " c.descricao AS categoria_descricao"
                     + " FROM ItemBiblioteca i JOIN Jogo j ON j.id = i.jogo_id"
                     + " LEFT JOIN Categoria c ON c.id = i.categoria_id WHERE 1 = 1";
     private static final String CLAUSULA_ORDEM_LIMITE =
@@ -72,6 +73,7 @@ public class ItemRepositoryJdbc implements ItemRepository {
         consulta.filtrarIgual("i.plataforma", nome(filtro.plataforma()));
         consulta.filtrarPorTrecho("j.genero", filtro.genero());
         consulta.filtrarIgual("i.status", nome(filtro.status()));
+        consulta.filtrarIgual("i.categoria_id", filtro.categoriaId());
         consulta.acrescentar(CLAUSULA_ORDEM_LIMITE, Mensagens.LIMITE_MAXIMO_CATALOGO);
         return consulta.consultar(conexao, ItemRepositoryJdbc::mapearItem);
     }
@@ -169,8 +171,10 @@ public class ItemRepositoryJdbc implements ItemRepository {
     /** Lê a categoria da linha; o LEFT JOIN traz a coluna nula quando o item não tem uma. */
     private static Categoria lerCategoria(ResultSet rs, int usuarioId) throws SQLException {
         int categoriaId = rs.getInt("categoria_id");
-        return rs.wasNull()
-                ? null
-                : new Categoria(categoriaId, usuarioId, rs.getString("categoria_nome"));
+        if (rs.wasNull()) {
+            return null;
+        }
+        return new Categoria(categoriaId, usuarioId, rs.getString("categoria_nome"),
+                rs.getString("categoria_descricao"));
     }
 }

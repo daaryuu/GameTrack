@@ -1,6 +1,7 @@
 package gametrack.back.repositories;
 
 import gametrack.back.model.Categoria;
+import gametrack.back.model.ResumoCategoria;
 import java.util.List;
 import java.util.Optional;
 
@@ -13,12 +14,14 @@ import java.util.Optional;
 public interface CategoriaRepository {
 
     /**
-     * Lista as categorias de um usuário, ordenadas pelo nome, limitado a 500.
+     * Lista as categorias de um usuário com a quantidade de itens de cada uma, ordenadas pelo
+     * nome, limitado a 500.
      *
      * @param usuarioId dono das categorias
+     * @param nome trecho do nome, sem diferenciar maiúsculas; nulo ou vazio não filtra
      * @return categorias encontradas
      */
-    List<Categoria> listarPorUsuario(int usuarioId);
+    List<ResumoCategoria> listarPorUsuario(int usuarioId, String nome);
 
     /**
      * Busca uma categoria, de qualquer usuário.
