@@ -66,7 +66,7 @@ public interface ItemCliente {
     void aplicarCategoria(int id, Integer categoriaId);
 
     /**
-     * Grava a review e a nota de um item concluído, substituindo as anteriores.
+     * Grava a review e a nota de um item concluído ou platinado, substituindo as anteriores.
      *
      * @param id identificador do item
      * @param dados nota de 1 a 5 estrelas e texto da review

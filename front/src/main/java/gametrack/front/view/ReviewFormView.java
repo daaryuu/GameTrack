@@ -22,9 +22,10 @@ import javax.swing.BoxLayout;
 import javax.swing.JPanel;
 
 /**
- * Formulário de review e nota de um item concluído (I_ReviewForm). Recusa nota fora de 1 a 5
- * estrelas (IE_ReviewNota) antes de enviar e, depois de salvar, mostra a mensagem
- * IS_ReviewSalva e volta aos detalhes do item. Se o item já tem review, ela vem preenchida.
+ * Formulário de review e nota de um item concluído ou platinado (I_ReviewForm). Recusa nota
+ * fora de 1 a 5 estrelas (IE_ReviewNota) antes de enviar e, depois de salvar, mostra a
+ * mensagem IS_ReviewSalva e volta aos detalhes do item. Se o item já tem review, ela vem
+ * preenchida.
  *
  * @see RF012
  * @see RF012.2
@@ -52,7 +53,7 @@ public class ReviewFormView extends FormularioEmCartao {
      * Monta o formulário, preenchido com a review atual do item, se houver.
      *
      * @param itens acesso à biblioteca
-     * @param item item concluído que recebe a review
+     * @param item item concluído ou platinado que recebe a review
      */
     public ReviewFormView(ItemCliente itens, ItemDTO item) {
         super("Salvar review", "Não foi possível salvar a review");
