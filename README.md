@@ -92,6 +92,8 @@ A conta `admin` é criada pelo servidor (seção 3.2) e tem, no catálogo, as a�
    - PowerShell: `cmd /c "mysql -u <usuario> -p < sql\01_criar_tabelas.sql"`
 
    Se o seu banco foi criado antes da descrição das categorias, rode também o `sql/02_descricao_categoria.sql`, do mesmo jeito. Ele só acrescenta a coluna que falta e também pode ser executado de novo.
+
+   Para começar com dados de exemplo, rode o `sql/03_dados_demonstracao.sql`. Ele acrescenta ao catálogo os jogos de uma lista de 10 que ainda não estiverem lá, e a conta `maria` (senha `senha1234`), com biblioteca, categorias e reviews, sem apagar nem duplicar dados.
 2. Copie `back/src/main/resources/config.example.properties` para `back/src/main/resources/config.properties`, que é ignorado pelo Git, e preencha:
 
    | Propriedade | Conteúdo |
