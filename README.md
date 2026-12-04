@@ -2,7 +2,7 @@
 
 Sistema usado para registrar jogos zerados, platinados ou sendo jogados pelo usuário. Também permite organizar os jogos em bibliotecas e escrever reviews sobre os mesmos.
 
-> **Status:** projeto em desenvolvimento. As contas (cadastro e login), o CRUD do catálogo de jogos, o CRUD da biblioteca do usuário e as categorias personalizadas estão implementados. Faltam as reviews.
+> **Status:** todos os requisitos funcionais (RF001 a RF012) estão implementados: as contas (cadastro e login), o CRUD do catálogo de jogos, o CRUD da biblioteca do usuário, as categorias personalizadas e as reviews com nota.
 
 ## 1. Contexto do Problema e Solução
 
@@ -28,9 +28,7 @@ Já disponíveis:
 - Alterar o status (_BackLog_, _Sendo Jogado_, _Concluído_, _Abandonado_, _Platinado_) e registrar o tempo jogado (RF009)
 - Excluir jogos da biblioteca, sem tirá-los do catálogo (RF010)
 - Criar categorias personalizadas, como _Jogos para jogar com os amigos_ e _Jogos difíceis_, aplicá-las aos jogos da biblioteca e filtrar a biblioteca por categoria (RF011)
-
-Planejadas:
-- Fazer reviews e notas de 1 estrela a 5 estrelas para jogos concluídos
+- Escrever reviews e dar notas de 1 a 5 estrelas aos jogos concluídos (RF012)
 
 ## 2. Instruções para Uso
 
@@ -50,7 +48,8 @@ Depois do login, o programa abre a sua biblioteca. Para ir ao catálogo, clique 
 |---|---|
 | Adicionar jogo | Clique em **Adicionar novo jogo**, digite o nome e escolha o jogo na lista de sugestões, que vem do catálogo. Selecione a plataforma e clique em **Adicionar jogo na biblioteca**. O jogo entra com o status _BackLog_. O mesmo jogo pode ser adicionado de novo em outra plataforma. |
 | Filtrar | Escolha a plataforma, o gênero e a categoria nas caixas e o status nos botões. A lista é atualizada na hora. |
-| Ver detalhes | Clique em **Detalhes** na linha do jogo. |
+| Ver detalhes | Clique em **Detalhes** na linha do jogo. A tela mostra plataforma, gênero, status, categoria, tempo jogado, nota e review. Para voltar, clique em **Minha biblioteca**, no alto. |
+| Escrever review | Nos detalhes de um jogo com o status _Concluído_, clique em **Escrever review**. Informe a nota, de 1 (não gostei) a 5 (excelente), escreva a review (até 2000 caracteres) e clique em **Salvar review**. Escrever de novo substitui a review anterior, que continua salva se o status mudar depois. |
 | Alterar jogo | Clique em **Alterar jogo**, escolha o novo status e, se quiser, informe as horas jogadas na sessão (de 0 a 24, como `1,5`). As horas são somadas ao total. Em **Categoria (opcional)**, escolha uma das suas categorias, ou **Sem categoria** para tirar a que o jogo tem. Clique em **Salvar alterações**. |
 | Excluir jogo | Clique no **X** na linha do jogo e confirme em **Excluir jogo**. O jogo sai só da sua biblioteca e continua no catálogo. |
 
@@ -138,10 +137,11 @@ Os dados são trocados em JSON. As mensagens de erro e as de sucesso das gravaç
 | `PUT /itens/{id}` | Alterar o status e somar minutos jogados; corpo `{"status": "CONCLUIDO", "minutos": 90}`, com os dois campos opcionais (RF009) | Autenticado | 200 |
 | `DELETE /itens/{id}` | Excluir item da biblioteca (RF010) | Autenticado | 200 |
 | `PUT /itens/{id}/categoria` | Aplicar uma categoria ao item com `{"categoriaId": 2}`, ou tirar a categoria com `{"categoriaId": null}` (RF011.1) | Autenticado | 200 |
+| `PUT /itens/{id}/review` | Escrever ou substituir a review de um item concluído; corpo `{"nota": 4, "review": "Combate ágil."}`, com nota de 1 a 5 (RF012) | Autenticado | 200 |
 | `GET /categorias` | Listar as próprias categorias, com a quantidade de jogos (`jogos`) de cada uma e o filtro `nome` (RF011) | Autenticado | 200 |
 | `POST /categorias` | Criar categoria; corpo `{"nome": "Coop", "descricao": "Para jogar com amigos"}`, com a descrição opcional (RF011) | Autenticado | 201 |
 
-As rotas de jogos, de itens e de categorias exigem o cabeçalho `Authorization: Bearer <token>`. As plataformas são `PC`, `NINTENDO` e `PLAYSTATION`, e os status são `BACKLOG`, `SENDO_JOGADO`, `CONCLUIDO`, `ABANDONADO` e `PLATINADO`. Cada usuário só vê e altera os próprios itens e categorias; o item ou a categoria de outro usuário é tratado como inexistente. Os itens trazem a categoria aplicada no campo `categoria`, que fica de fora quando o item não tem uma.
+As rotas de jogos, de itens e de categorias exigem o cabeçalho `Authorization: Bearer <token>`. As plataformas são `PC`, `NINTENDO` e `PLAYSTATION`, e os status são `BACKLOG`, `SENDO_JOGADO`, `CONCLUIDO`, `ABANDONADO` e `PLATINADO`. Cada usuário só vê e altera os próprios itens e categorias; o item ou a categoria de outro usuário é tratado como inexistente. Os itens trazem a categoria aplicada no campo `categoria` e a review nos campos `nota` e `review`; cada um fica de fora enquanto o item não o tiver.
 
 Os erros são 400 (dados inválidos), 401 (sem autenticação ou credenciais incorretas), 403 (sem permissão), 404 (jogo, item ou categoria inexistente), 405 (método não permitido), 409 (exclusão de jogo que está em alguma biblioteca) e 500 (falha no servidor ou no banco). As sessões ficam na memória do servidor, então reiniciá-lo exige um novo login.
 
