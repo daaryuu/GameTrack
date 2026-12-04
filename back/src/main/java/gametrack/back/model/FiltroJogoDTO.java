@@ -4,8 +4,8 @@ package gametrack.back.model;
  * Transporta os critérios de filtro para consulta no catálogo de jogos.
  *
  * @param titulo trecho do título do jogo (opcional)
- * @param genero trecho ou nome do gênero (opcional)
- * @param desenvolvedora trecho ou nome da desenvolvedora (opcional)
+ * @param genero nome do gênero (opcional)
+ * @param desenvolvedora nome da desenvolvedora (opcional)
  * @param ano ano de lançamento em texto (opcional)
  * @see RF004
  * @see RF004.1

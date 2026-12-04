@@ -20,8 +20,8 @@ public interface JogoRepository {
     /**
      * Consulta os jogos do catálogo aplicando os filtros informados, limitado a 500 registros.
      *
-     * @param filtro critérios da consulta; os textos filtram por trecho, e o ano, pelo valor
-     *     exato
+     * @param filtro critérios da consulta; o título filtra por trecho, e o gênero, a
+     *     desenvolvedora e o ano, pelo valor exato
      * @return lista de jogos compatíveis ordenada por título
      */
     List<Jogo> listarComFiltros(FiltroCatalogo filtro);

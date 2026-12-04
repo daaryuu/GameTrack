@@ -382,7 +382,9 @@ public class CatalogoListaView extends JPanel {
 
     private void atualizarCatalogoCompleto(List<JogoDTO> jogos) {
         totalCatalogo = jogos.size();
-        campoGenero.definirOpcoes(PADRAO_GENERO, valoresUnicos(jogos, JogoDTO::genero));
+        // Os gêneros sugeridos aparecem mesmo sem jogo, como no cadastro de jogo.
+        campoGenero.definirOpcoes(PADRAO_GENERO,
+                Generos.com(valoresUnicos(jogos, JogoDTO::genero)));
         campoDesenvolvedora.definirOpcoes(PADRAO_DESENVOLVEDORA,
                 valoresUnicos(jogos, JogoDTO::desenvolvedora));
         campoAno.definirOpcoes(PADRAO_ANO,
