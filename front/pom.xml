@@ -14,6 +14,10 @@
   <artifactId>gametrack-front</artifactId>
   <name>GameTrack - Front</name>
 
+  <properties>
+    <assertj-swing.version>3.17.1</assertj-swing.version>
+  </properties>
+
   <dependencies>
     <!-- JSON das requisições e respostas -->
     <dependency>
@@ -29,5 +33,53 @@
       <groupId>org.mockito</groupId>
       <artifactId>mockito-junit-jupiter</artifactId>
     </dependency>
+    <!-- Testes de validação: abrem o aplicativo e usam as telas como o usuário -->
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-swing</artifactId>
+      <version>${assertj-swing.version}</version>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
+
+  <build>
+    <plugins>
+      <!-- Os testes de validação abrem a janela e controlam o mouse e o teclado, então ficam
+           fora do mvn test comum e rodam só com o perfil "validacao". -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <excludes>
+            <exclude>**/validacao/**</exclude>
+          </excludes>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+
+  <profiles>
+    <profile>
+      <id>validacao</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-surefire-plugin</artifactId>
+            <configuration>
+              <excludes combine.self="override"/>
+              <includes>
+                <include>**/validacao/**/*Test.java</include>
+              </includes>
+              <!-- O AssertJ Swing lê campos internos do Java por reflexão, o que o Java 25 só
+                   permite com estes pacotes liberados. O @{argLine} mantém o JaCoCo. -->
+              <argLine>@{argLine} --add-opens java.base/java.util=ALL-UNNAMED
+                --add-opens java.desktop/java.awt=ALL-UNNAMED
+                --add-opens java.desktop/sun.awt=ALL-UNNAMED</argLine>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>
