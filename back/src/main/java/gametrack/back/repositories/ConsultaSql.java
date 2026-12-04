@@ -42,6 +42,16 @@ final class ConsultaSql {
         }
     }
 
+    /**
+     * Filtra pela coluna igual ao texto inteiro, sem os espaços das pontas; vazio não filtra.
+     * Segue o agrupamento do banco, que não diferencia maiúsculas nem acentos.
+     */
+    void filtrarTextoIgual(String coluna, String texto) {
+        if (texto != null && !texto.isBlank()) {
+            filtrarIgual(coluna, texto.trim());
+        }
+    }
+
     /** Filtra pela coluna igual ao valor; nulo não filtra. */
     void filtrarIgual(String coluna, Object valor) {
         if (valor != null) {

@@ -53,8 +53,10 @@ public class JogoRepositoryJdbc implements JogoRepository {
     public List<Jogo> listarComFiltros(FiltroCatalogo filtro) {
         ConsultaSql consulta = new ConsultaSql(SQL_BASE_LISTAGEM);
         consulta.filtrarPorTrecho("titulo", filtro.titulo());
-        consulta.filtrarPorTrecho("genero", filtro.genero());
-        consulta.filtrarPorTrecho("desenvolvedora", filtro.desenvolvedora());
+        // Gênero e desenvolvedora vêm de listas de opções: a comparação é pelo valor inteiro,
+        // para "Ação" não trazer "Simulação". O título continua sendo buscado por trecho.
+        consulta.filtrarTextoIgual("genero", filtro.genero());
+        consulta.filtrarTextoIgual("desenvolvedora", filtro.desenvolvedora());
         consulta.filtrarIgual("ano", filtro.ano());
         consulta.acrescentar(CLAUSULA_ORDEM_LIMITE, Mensagens.LIMITE_MAXIMO_CATALOGO);
         return consulta.consultar(conexao, JogoRepositoryJdbc::mapearJogo);

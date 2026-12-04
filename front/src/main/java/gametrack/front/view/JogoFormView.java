@@ -22,7 +22,6 @@ import java.awt.Insets;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
-import java.util.stream.Stream;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -49,10 +48,6 @@ public class JogoFormView extends JPanel implements TelaDeEdicao {
     private static final String ANO_INVALIDO = "O ano de lançamento deve ser um número!";
     private static final String MENSAGEM_ERRO = "Erro inesperado!";
     private static final String PADRAO_GENERO = "Selecione o gênero";
-    private static final List<String> GENEROS = List.of(
-            "Ação", "Aventura", "Corrida", "Esporte", "Estratégia", "FPS", "Luta",
-            "Metroidvania", "Plataforma", "Quebra-cabeça", "Roguelike", "RPG", "Simulação",
-            "Sobrevivência", "Terror");
 
     private static final int MARGEM = 24;
     private static final int ESPACO = 16;
@@ -89,7 +84,7 @@ public class JogoFormView extends JPanel implements TelaDeEdicao {
         this.mensagem = new Rotulo(textos.dica(), Tema.TEXTO_SECUNDARIO);
         setBackground(Tema.FUNDO_JANELA);
         setBorder(BorderFactory.createEmptyBorder(MARGEM, MARGEM, MARGEM, MARGEM));
-        campoGenero.definirOpcoes(PADRAO_GENERO, GENEROS);
+        campoGenero.definirOpcoes(PADRAO_GENERO, Generos.PADRAO);
         add(criarConteudo(), BorderLayout.NORTH);
         campoTitulo.addActionListener(evento -> salvar());
         campoAno.addActionListener(evento -> salvar());
@@ -252,8 +247,7 @@ public class JogoFormView extends JPanel implements TelaDeEdicao {
 
     private List<String> generosCom(String genero) {
         // O banco aceita qualquer gênero, e o do jogo não pode ser trocado sem o usuário pedir.
-        return GENEROS.contains(genero) ? GENEROS
-                : Stream.concat(GENEROS.stream(), Stream.of(genero)).toList();
+        return Generos.com(List.of(genero));
     }
 
     private void salvar() {

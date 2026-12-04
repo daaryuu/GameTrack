@@ -86,9 +86,15 @@ public class JogoClienteFalso implements JogoCliente {
 
     private boolean atende(JogoDTO jogo, FiltroJogoDTO filtro) {
         return contem(jogo.titulo(), filtro.titulo())
-                && contem(jogo.genero(), filtro.genero())
-                && contem(jogo.desenvolvedora(), filtro.desenvolvedora())
-                && contem(String.valueOf(jogo.ano()), filtro.ano());
+                && igual(jogo.genero(), filtro.genero())
+                && igual(jogo.desenvolvedora(), filtro.desenvolvedora())
+                && igual(String.valueOf(jogo.ano()), filtro.ano());
+    }
+
+    /** Como o servidor: gênero, desenvolvedora e ano valem pelo valor inteiro. */
+    private boolean igual(String valor, String esperado) {
+        return esperado == null || esperado.isBlank()
+                || valor.equalsIgnoreCase(esperado.trim());
     }
 
     private boolean contem(String valor, String trecho) {

@@ -74,7 +74,8 @@ public class ItemRepositoryJdbc implements ItemRepository {
         ConsultaSql consulta = new ConsultaSql(SQL_BASE_CONSULTA);
         consulta.filtrarIgual("i.usuario_id", usuarioId);
         consulta.filtrarIgual("i.plataforma", nome(filtro.plataforma()));
-        consulta.filtrarPorTrecho("j.genero", filtro.genero());
+        // O gênero vem de uma lista de opções: a comparação é pelo valor inteiro.
+        consulta.filtrarTextoIgual("j.genero", filtro.genero());
         consulta.filtrarIgual("i.status", nome(filtro.status()));
         consulta.filtrarIgual("i.categoria_id", filtro.categoriaId());
         consulta.acrescentar(CLAUSULA_ORDEM_LIMITE, Mensagens.LIMITE_MAXIMO_CATALOGO);
