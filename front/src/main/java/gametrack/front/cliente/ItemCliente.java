@@ -4,6 +4,7 @@ import gametrack.front.dto.AlteracaoItemDTO;
 import gametrack.front.dto.FiltroItemDTO;
 import gametrack.front.dto.ItemDTO;
 import gametrack.front.dto.NovoItemDTO;
+import gametrack.front.dto.ReviewDTO;
 import java.util.List;
 
 /**
@@ -14,6 +15,7 @@ import java.util.List;
  * @see RF009
  * @see RF010
  * @see RF011.1
+ * @see RF012
  */
 public interface ItemCliente {
 
@@ -62,6 +64,17 @@ public interface ItemCliente {
      * @see RF011.1
      */
     void aplicarCategoria(int id, Integer categoriaId);
+
+    /**
+     * Grava a review e a nota de um item concluído, substituindo as anteriores.
+     *
+     * @param id identificador do item
+     * @param dados nota de 1 a 5 estrelas e texto da review
+     * @throws ErroServidorException se o item não estiver concluído, os dados forem recusados
+     *     ou o servidor falhar
+     * @see RF012
+     */
+    void escreverReview(int id, ReviewDTO dados);
 
     /**
      * Exclui um item da biblioteca. O jogo continua no catálogo.

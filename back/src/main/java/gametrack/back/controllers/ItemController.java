@@ -6,6 +6,7 @@ import gametrack.back.model.AplicacaoCategoriaDTO;
 import gametrack.back.model.FiltroItemDTO;
 import gametrack.back.model.ItemDTO;
 import gametrack.back.model.NovoItemDTO;
+import gametrack.back.model.ReviewDTO;
 import gametrack.back.services.ItemService;
 import java.util.List;
 
@@ -17,6 +18,7 @@ import java.util.List;
  * @see RF009
  * @see RF010
  * @see RF011.1
+ * @see RF012
  */
 public class ItemController {
 
@@ -91,6 +93,19 @@ public class ItemController {
         return dados.categoriaId() == null
                 ? Mensagens.CATEGORIA_REMOVIDA_SUCESSO
                 : Mensagens.CATEGORIA_APLICADA_SUCESSO;
+    }
+
+    /**
+     * Processa a solicitação de escrever a review de um item.
+     *
+     * @param usuarioId identificador do usuário autenticado
+     * @param itemId identificador do item
+     * @param dados nota e review enviadas pelo cliente
+     * @return mensagem de sucesso
+     */
+    public String escreverReview(Integer usuarioId, int itemId, ReviewDTO dados) {
+        itemService.escreverReview(usuarioId, itemId, dados);
+        return Mensagens.REVIEW_SALVA_SUCESSO;
     }
 
     /**

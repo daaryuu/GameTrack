@@ -11,6 +11,7 @@ import gametrack.back.model.ItemDTO;
 import gametrack.back.model.Jogo;
 import gametrack.back.model.NovoItemDTO;
 import gametrack.back.model.Plataforma;
+import gametrack.back.model.ReviewDTO;
 import gametrack.back.model.Status;
 import gametrack.back.repositories.CategoriaRepository;
 import gametrack.back.repositories.ItemRepository;
@@ -29,6 +30,7 @@ import java.util.function.Function;
  * @see RF009
  * @see RF010
  * @see RF011.1
+ * @see RF012
  */
 public class ItemService {
 
@@ -179,6 +181,52 @@ public class ItemService {
         if (!itemRepository.atualizar(item)) {
             throw itemNaoEncontrado();
         }
+    }
+
+    /**
+     * Grava a review e a nota de um item concluído da biblioteca do usuário. Escrever de novo
+     * substitui a review anterior.
+     *
+     * @param usuarioId identificador do usuário autenticado na sessão
+     * @param itemId identificador do item
+     * @param dados nota de 1 a 5 estrelas e texto da review
+     * @throws AutenticacaoException se não houver usuário autenticado
+     * @throws NegocioException se o corpo faltar, o item não estiver concluído, a nota
+     *     estiver fora de 1 a 5 ou a review estiver vazia ou longa demais
+     * @throws NaoEncontradoException se o item não existir ou for de outro usuário
+     */
+    public void escreverReview(Integer usuarioId, int itemId, ReviewDTO dados) {
+        int dono = UsuarioAutenticado.exigir(usuarioId);
+        if (dados == null) {
+            throw new NegocioException(Mensagens.CORPO_INVALIDO);
+        }
+        ItemBiblioteca item = buscarDoDono(dono, itemId);
+        if (item.getStatus() != Status.CONCLUIDO) {
+            throw new NegocioException(Mensagens.REVIEW_ITEM_NAO_CONCLUIDO);
+        }
+        item.setNota(validarNota(dados.nota()));
+        item.setReview(validarReview(dados.review()));
+        if (!itemRepository.atualizar(item)) {
+            throw itemNaoEncontrado();
+        }
+    }
+
+    private int validarNota(Integer nota) {
+        if (nota == null || nota < Mensagens.NOTA_MINIMA || nota > Mensagens.NOTA_MAXIMA) {
+            throw new NegocioException(Mensagens.REVIEW_NOTA_INVALIDA);
+        }
+        return nota;
+    }
+
+    private String validarReview(String review) {
+        if (eVazio(review)) {
+            throw new NegocioException(Mensagens.REVIEW_NAO_INFORMADA);
+        }
+        String texto = review.trim();
+        if (texto.length() > Mensagens.TAMANHO_MAXIMO_REVIEW) {
+            throw new NegocioException(Mensagens.REVIEW_LONGA);
+        }
+        return texto;
     }
 
     private Categoria categoriaDoDono(int dono, int categoriaId) {

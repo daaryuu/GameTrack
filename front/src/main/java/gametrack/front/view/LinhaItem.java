@@ -68,7 +68,8 @@ class LinhaItem extends JPanel {
         return painel;
     }
 
-    private PainelArredondado criarSelo(String texto) {
+    /** Cria o selo com o status do item, também usado nos detalhes. */
+    static PainelArredondado criarSelo(String texto) {
         PainelArredondado selo = new PainelArredondado(Tema.FUNDO_CARTAO, Tema.BORDA);
         Rotulo rotulo = new Rotulo(texto, Tema.TEXTO_CELULA);
         rotulo.setFont(Tema.fonte(Font.PLAIN, TAMANHO_SELO));

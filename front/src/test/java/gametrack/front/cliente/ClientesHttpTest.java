@@ -21,6 +21,7 @@ import gametrack.front.dto.NovoItemDTO;
 import gametrack.front.dto.Perfil;
 import gametrack.front.dto.Plataforma;
 import gametrack.front.dto.ResumoCategoriaDTO;
+import gametrack.front.dto.ReviewDTO;
 import gametrack.front.dto.Status;
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -212,7 +213,8 @@ class ClientesHttpTest {
                 + "\"genero\":\"Quebra-cabeça\","
                 + "\"desenvolvedora\":\"Valve\",\"ano\":2011},\"plataforma\":\"PC\","
                 + "\"status\":\"SENDO_JOGADO\",\"tempoJogadoMin\":90,"
-                + "\"categoria\":{\"id\":2,\"nome\":\"Coop\"}}]");
+                + "\"categoria\":{\"id\":2,\"nome\":\"Coop\"},"
+                + "\"nota\":4,\"review\":\"Ótimo.\"}]");
 
         List<ItemDTO> lista = itens.listar(
                 new FiltroItemDTO(Plataforma.PC, "Ação", Status.SENDO_JOGADO, 2));
@@ -220,7 +222,7 @@ class ClientesHttpTest {
         assertEquals("GET /itens?plataforma=PC&genero=A%C3%A7%C3%A3o&status=SENDO_JOGADO"
                 + "&categoria=2", requisicaoRecebida);
         assertEquals(new ItemDTO(1, PORTAL, Plataforma.PC, Status.SENDO_JOGADO, 90,
-                new CategoriaDTO(2, "Coop", null)), lista.get(0));
+                new CategoriaDTO(2, "Coop", null), 4, "Ótimo."), lista.get(0));
         itens.listar(FiltroItemDTO.semFiltro());
         assertEquals("GET /itens", requisicaoRecebida);
     }
@@ -240,6 +242,9 @@ class ClientesHttpTest {
         assertEquals("{\"categoriaId\":3}", corpoRecebido);
         itens.aplicarCategoria(1, null);
         assertEquals("{}", corpoRecebido);
+        itens.escreverReview(1, new ReviewDTO(5, "Ótimo."));
+        assertEquals("PUT /itens/1/review", requisicaoRecebida);
+        assertEquals("{\"nota\":5,\"review\":\"Ótimo.\"}", corpoRecebido);
         itens.excluir(1);
         assertEquals("DELETE /itens/1", requisicaoRecebida);
     }

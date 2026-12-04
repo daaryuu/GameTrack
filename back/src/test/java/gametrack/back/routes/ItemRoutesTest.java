@@ -35,6 +35,7 @@ import org.junit.jupiter.api.Test;
  * @see RF009
  * @see RF010
  * @see RF011.1
+ * @see RF012
  * @see RNF003
  */
 class ItemRoutesTest {
@@ -163,6 +164,26 @@ class ItemRoutesTest {
         }
         assertEquals(405, enviar("GET", "/itens/1/categoria", null, dono).statusCode());
         assertEquals(401, enviar("PUT", "/itens/1/categoria", "{}", null).statusCode());
+    }
+
+    @Test
+    void deveEscreverAReviewDoItemConcluido() throws Exception {
+        enviar("POST", "/itens", ITEM_VALIDO, dono);
+        String review = "{\"nota\":4,\"review\":\"Combate ágil.\"}";
+
+        conferir(enviar("PUT", "/itens/1/review", review, dono),
+                400, Mensagens.REVIEW_ITEM_NAO_CONCLUIDO);
+        enviar("PUT", "/itens/1", "{\"status\":\"CONCLUIDO\"}", dono);
+        conferir(enviar("PUT", "/itens/1/review", "{\"nota\":6,\"review\":\"x\"}", dono),
+                400, Mensagens.REVIEW_NOTA_INVALIDA);
+        conferir(enviar("PUT", "/itens/1/review", review, dono),
+                200, Mensagens.REVIEW_SALVA_SUCESSO);
+        assertTrue(enviar("GET", "/itens/1", null, dono).body()
+                .endsWith("\"nota\":4,\"review\":\"Combate ágil.\"}"));
+        assertEquals(404, enviar("PUT", "/itens/1/review", review, outroUsuario).statusCode());
+        assertEquals(404, enviar("PUT", "/itens/review", review, dono).statusCode());
+        assertEquals(405, enviar("GET", "/itens/1/review", null, dono).statusCode());
+        assertEquals(401, enviar("PUT", "/itens/1/review", review, null).statusCode());
     }
 
     @Test

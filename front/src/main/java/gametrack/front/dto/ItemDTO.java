@@ -9,9 +9,12 @@ package gametrack.front.dto;
  * @param status status atual
  * @param tempoJogadoMin total de minutos jogados
  * @param categoria categoria aplicada, ou nulo
+ * @param nota nota de 1 a 5 estrelas, ou nulo antes da review
+ * @param review texto da review, ou nulo antes de ela ser escrita
  * @see RF008
  * @see RF011.1
+ * @see RF012
  */
 public record ItemDTO(Integer id, JogoDTO jogo, Plataforma plataforma, Status status,
-        int tempoJogadoMin, CategoriaDTO categoria) {
+        int tempoJogadoMin, CategoriaDTO categoria, Integer nota, String review) {
 }

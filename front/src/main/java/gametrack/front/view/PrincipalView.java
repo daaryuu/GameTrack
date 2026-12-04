@@ -1,6 +1,7 @@
 package gametrack.front.view;
 
 import gametrack.front.cliente.Clientes;
+import gametrack.front.dto.ItemDTO;
 import gametrack.front.dto.Perfil;
 import java.awt.CardLayout;
 import java.awt.Component;
@@ -11,8 +12,9 @@ import javax.swing.JPanel;
  * Reúne as telas e controla a navegação entre elas. Começa no login, que leva ao cadastro de
  * conta e, depois da autenticação, à biblioteca (RF002). Da biblioteca se vai ao catálogo e
  * aos formulários de item e às categorias, que levam ao formulário de categoria e de volta à
- * biblioteca, já filtrada; do catálogo, o administrador chega aos formulários de jogo. Se a
- * sessão expirar, volta ao login.
+ * biblioteca, já filtrada, e aos detalhes de cada jogo, que levam ao formulário de review; do
+ * catálogo, o administrador chega aos formulários de jogo. Se a sessão expirar, volta ao
+ * login.
  *
  * @see RF001
  * @see RF002
@@ -21,6 +23,7 @@ import javax.swing.JPanel;
  * @see RF007
  * @see RF009
  * @see RF011
+ * @see RF012
  * @see RNF007
  */
 public class PrincipalView extends JPanel {
@@ -31,6 +34,7 @@ public class PrincipalView extends JPanel {
     private static final String BIBLIOTECA = "biblioteca";
     private static final String CATEGORIAS = "categorias";
     private static final String EDICAO = "edicao";
+    private static final String DETALHE = "detalhe";
     private static final String JOGO_CADASTRADO = "Jogo cadastrado com sucesso!";
     private static final String JOGO_ALTERADO = "Jogo alterado com sucesso!";
     private static final String CONTA_CADASTRADA = "Conta cadastrada com sucesso!";
@@ -118,6 +122,31 @@ public class PrincipalView extends JPanel {
                 new ItemFormView(clientes.itens(), clientes.jogos()), aBiblioteca));
         biblioteca.definirAoAlterar(item -> abrirEdicao(new ItemAlteracaoView(
                 clientes.itens(), clientes.categorias(), item.id()), aBiblioteca));
+        biblioteca.definirAoVerDetalhes(item -> abrirDetalhe(telas, item, expirar));
+    }
+
+    private void abrirDetalhe(Telas telas, ItemDTO item, Runnable expirar) {
+        ItemDetalheView detalhe = new ItemDetalheView(clientes.itens(), item.id());
+        Runnable voltar = () -> {
+            fechar(detalhe, BIBLIOTECA);
+            telas.biblioteca().recarregar();
+        };
+        detalhe.definirAoVoltar(voltar);
+        detalhe.definirAoExpirarSessao(expirar);
+        detalhe.definirAoEscreverReview(
+                dados -> abrirReview(detalhe, dados, new Saida(voltar, expirar)));
+        add(detalhe, DETALHE);
+        layout.show(this, DETALHE);
+    }
+
+    private void abrirReview(ItemDetalheView detalhe, ItemDTO item, Saida saida) {
+        ReviewFormView formulario = new ReviewFormView(clientes.itens(), item);
+        formulario.definirAoVoltarABiblioteca(() -> {
+            // A volta mostra a biblioteca e tira os detalhes; o formulário sai em seguida.
+            saida.voltar().run();
+            remove(formulario);
+        });
+        abrirEdicao(formulario, new Retorno(DETALHE, detalhe::recarregar, saida.expirar()));
     }
 
     private void configurarCategorias(Telas telas, Runnable expirar) {
@@ -188,5 +217,14 @@ public class PrincipalView extends JPanel {
      */
     private record Telas(CatalogoListaView catalogo, BibliotecaListaView biblioteca,
             CategoriaListaView categorias) {
+    }
+
+    /**
+     * Saídas dos detalhes de um item, também usadas pelo formulário de review.
+     *
+     * @param voltar volta à biblioteca, tirando os detalhes
+     * @param expirar o que fazer se a sessão expirar
+     */
+    private record Saida(Runnable voltar, Runnable expirar) {
     }
 }

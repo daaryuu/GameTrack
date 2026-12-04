@@ -45,7 +45,6 @@ public class BibliotecaListaView extends JPanel {
     private static final String PADRAO_PLATAFORMA = "Todas as plataformas";
     private static final String PADRAO_GENERO = "Todos os gêneros";
     private static final String PADRAO_CATEGORIA = "Todas as categorias";
-    private static final String SEM_CATEGORIA = "Sem categoria";
     private static final String TODOS_OS_STATUS = "Todos";
     private static final int MARGEM = 24;
     private static final int ESPACO = 16;
@@ -71,6 +70,7 @@ public class BibliotecaListaView extends JPanel {
     private Status statusEscolhido;
     private boolean ajustandoFiltros;
     private Consumer<ItemDTO> aoAlterar = item -> { };
+    private Consumer<ItemDTO> aoVerDetalhes = item -> { };
     private Runnable aoExpirarSessao = () -> { };
 
     /**
@@ -116,6 +116,15 @@ public class BibliotecaListaView extends JPanel {
      */
     public void definirAoAlterar(Consumer<ItemDTO> acao) {
         this.aoAlterar = acao;
+    }
+
+    /**
+     * Define o que acontece ao clicar em "Detalhes" (I_ItemDetalhe).
+     *
+     * @param acao recebe o item da linha clicada
+     */
+    public void definirAoVerDetalhes(Consumer<ItemDTO> acao) {
+        this.aoVerDetalhes = acao;
     }
 
     /**
@@ -305,7 +314,7 @@ public class BibliotecaListaView extends JPanel {
         if (encontrados.isEmpty()) {
             lista.add(new Rotulo(semFiltro ? BIBLIOTECA_VAZIA : NENHUM_ITEM, Tema.TEXTO));
         }
-        LinhaItem.Acoes acoes = new LinhaItem.Acoes(this::mostrarDetalhes, aoAlterar,
+        LinhaItem.Acoes acoes = new LinhaItem.Acoes(aoVerDetalhes, aoAlterar,
                 this::confirmarExclusao);
         encontrados.forEach(item -> lista.add(new LinhaItem(item, acoes)));
         contagem.setText(encontrados.size() == 1 ? "1 jogo" : encontrados.size() + " jogos");
@@ -316,18 +325,6 @@ public class BibliotecaListaView extends JPanel {
     private void atualizarGeneros(List<ItemDTO> todos) {
         semDisparar(() -> campoGenero.definirOpcoes(PADRAO_GENERO, todos.stream()
                 .map(item -> item.jogo().genero()).distinct().sorted().toList()));
-    }
-
-    private void mostrarDetalhes(ItemDTO item) {
-        Dialogo.informar(this, item.jogo().titulo(), String.join("\n",
-                "Plataforma: " + item.plataforma().rotulo(),
-                "Gênero: " + item.jogo().genero(),
-                "Desenvolvedora: " + item.jogo().desenvolvedora(),
-                "Ano de lançamento: " + item.jogo().ano(),
-                "Status: " + item.status().rotulo(),
-                "Tempo jogado: " + TempoJogado.formatar(item.tempoJogadoMin()),
-                "Categoria: " + (item.categoria() == null
-                        ? SEM_CATEGORIA : item.categoria().nome())));
     }
 
     private void confirmarExclusao(ItemDTO item) {
