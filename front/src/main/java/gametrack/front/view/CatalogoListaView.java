@@ -99,6 +99,8 @@ public class CatalogoListaView extends JPanel {
             new BotaoArredondado("Minha biblioteca", Tema.FUNDO_BOTAO_SECUNDARIO);
     private final BotaoArredondado botaoAdicionar =
             new BotaoArredondado("Adicionar Jogo", Tema.ROXO);
+    private final BotaoArredondado botaoSair =
+            new BotaoArredondado("Sair", Tema.FUNDO_BOTAO_SECUNDARIO);
     private final boolean administrador;
     private final TabelaJogos tabela;
     private Runnable aoExpirarSessao = () -> { };
@@ -133,6 +135,15 @@ public class CatalogoListaView extends JPanel {
      */
     public void definirAoAbrirBiblioteca(Runnable acao) {
         botaoBiblioteca.addActionListener(evento -> acao.run());
+    }
+
+    /**
+     * Define o que acontece ao clicar em "Sair".
+     *
+     * @param acao ação a executar, como encerrar a sessão e voltar ao login
+     */
+    public void definirAoSair(Runnable acao) {
+        botaoSair.addActionListener(evento -> acao.run());
     }
 
     /**
@@ -189,6 +200,8 @@ public class CatalogoListaView extends JPanel {
             botoes.add(Box.createHorizontalStrut(ESPACO_BOTOES));
             botoes.add(botaoAdicionar);
         }
+        botoes.add(Box.createHorizontalStrut(ESPACO_BOTOES));
+        botoes.add(botaoSair);
         cabecalho.add(criarTextosDoCabecalho(), BorderLayout.WEST);
         cabecalho.add(botoes, BorderLayout.EAST);
         return cabecalho;

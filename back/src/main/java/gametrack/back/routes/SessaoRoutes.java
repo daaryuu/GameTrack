@@ -9,10 +9,11 @@ import gametrack.back.model.SessaoDTO;
 import java.io.IOException;
 
 /**
- * Registra e trata a rota HTTP de login.
- * Respostas: 201 com {@code {"token": "..."}}, 400 para JSON inválido, 401 para credenciais
- * incorretas, 405 para métodos diferentes de POST e 500 para falhas no banco ou inesperadas.
- * Os erros vêm como {@code {"mensagem": "..."}}.
+ * Registra e trata as rotas HTTP de login e de saída. O POST responde 201 com
+ * {@code {"token": "..."}}, 400 para JSON inválido e 401 para credenciais incorretas. O DELETE
+ * encerra a sessão do cabeçalho {@code Authorization} e responde 200, mesmo que ela já tenha
+ * expirado. Outros métodos recebem 405, e falhas no banco ou inesperadas, 500. Os erros vêm
+ * como {@code {"mensagem": "..."}}.
  *
  * @see RF002
  * @see RNF003
@@ -21,11 +22,12 @@ public class SessaoRoutes {
 
     private static final String CAMINHO_SESSOES = "/sessoes";
     private static final String METODO_POST = "POST";
+    private static final String METODO_DELETE = "DELETE";
 
     private final SessaoController sessaoController;
 
     /**
-     * Constrói o gerenciador da rota de login.
+     * Constrói o gerenciador das rotas de login e de saída.
      *
      * @param sessaoController controlador de sessão
      */
@@ -43,17 +45,26 @@ public class SessaoRoutes {
     }
 
     private void tratarRequisicao(HttpExchange troca) throws IOException {
-        if (!METODO_POST.equalsIgnoreCase(troca.getRequestMethod())) {
-            RespostaHttp.enviarMensagem(troca, RespostaHttp.STATUS_METODO_NAO_PERMITIDO,
-                    Mensagens.METODO_NAO_PERMITIDO);
-            return;
-        }
         try {
-            SessaoDTO sessao = sessaoController.autenticar(
-                    RequisicaoJson.ler(troca, CredenciaisDTO.class));
-            RespostaHttp.enviarJson(troca, RespostaHttp.STATUS_CRIADO, sessao);
+            switch (troca.getRequestMethod()) {
+                case METODO_POST -> autenticar(troca);
+                case METODO_DELETE -> encerrar(troca);
+                default -> RespostaHttp.enviarMensagem(troca,
+                        RespostaHttp.STATUS_METODO_NAO_PERMITIDO, Mensagens.METODO_NAO_PERMITIDO);
+            }
         } catch (RuntimeException e) {
             RespostaHttp.enviarFalha(troca, e);
         }
+    }
+
+    private void autenticar(HttpExchange troca) throws IOException {
+        SessaoDTO sessao = sessaoController.autenticar(
+                RequisicaoJson.ler(troca, CredenciaisDTO.class));
+        RespostaHttp.enviarJson(troca, RespostaHttp.STATUS_CRIADO, sessao);
+    }
+
+    private void encerrar(HttpExchange troca) throws IOException {
+        String mensagem = sessaoController.encerrar(ParametrosHttp.credencial(troca));
+        RespostaHttp.enviarMensagem(troca, RespostaHttp.STATUS_OK, mensagem);
     }
 }

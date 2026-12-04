@@ -39,7 +39,7 @@ O programa tem duas partes: o servidor, ligado ao banco de dados, e o aplicativo
 2. Escolha um nome de usuário (de 3 a 30 caracteres) e uma senha (no mínimo 8 caracteres) e clique em **Cadastrar**.
 3. De volta ao login, informe o nome de usuário e a senha e clique em **Entrar no GameTrack**.
 
-Depois de 30 minutos sem uso, a sessão expira e o programa pede um novo login.
+Para sair da conta, clique em **Sair**, no alto da biblioteca ou do catálogo. Depois de 30 minutos sem uso, a sessão expira e o programa pede um novo login.
 
 ### 2.2 Minha biblioteca
 Depois do login, o programa abre a sua biblioteca. Para ir ao catálogo, clique em **Catálogo de Jogos**, e para ir às suas categorias, em **Minhas Categorias**. Das duas telas, volte com **Minha biblioteca**.
@@ -48,7 +48,7 @@ Depois do login, o programa abre a sua biblioteca. Para ir ao catálogo, clique 
 |---|---|
 | Adicionar jogo | Clique em **Adicionar novo jogo**, digite o nome e escolha o jogo na lista de sugestões, que vem do catálogo. Selecione a plataforma e clique em **Adicionar jogo na biblioteca**. O jogo entra com o status _BackLog_. O mesmo jogo pode ser adicionado de novo em outra plataforma. |
 | Filtrar | Escolha a plataforma, o gênero e a categoria nas caixas e o status nos botões. A lista é atualizada na hora. |
-| Ver detalhes | Clique em **Detalhes** na linha do jogo. A tela mostra plataforma, gênero, status, categoria, tempo jogado, nota e review. Para voltar, clique em **Minha biblioteca**, no alto. |
+| Ver detalhes | Clique em **Detalhes** na linha do jogo. A tela mostra plataforma, gênero, status, categoria, tempo jogado, nota e review. Para voltar, clique em **Voltar**. |
 | Escrever review | Nos detalhes de um jogo com o status _Concluído_, clique em **Escrever review**. Informe a nota, de 1 (não gostei) a 5 (excelente), escreva a review (até 2000 caracteres) e clique em **Salvar review**. Escrever de novo substitui a review anterior, que continua salva se o status mudar depois. |
 | Alterar jogo | Clique em **Alterar jogo**, escolha o novo status e, se quiser, informe as horas jogadas na sessão (de 0 a 24, como `1,5`). As horas são somadas ao total. Em **Categoria (opcional)**, escolha uma das suas categorias, ou **Sem categoria** para tirar a que o jogo tem. Clique em **Salvar alterações**. |
 | Excluir jogo | Clique no **X** na linha do jogo e confirme em **Excluir jogo**. O jogo sai só da sua biblioteca e continua no catálogo. |
@@ -126,6 +126,7 @@ Os dados são trocados em JSON. As mensagens de erro e as de sucesso das gravaç
 |---|---|---|---|
 | `POST /usuarios` | Cadastrar conta (RF001) | Todos | 201 |
 | `POST /sessoes` | Autenticar; devolve `token` e `perfil` (RF002) | Todos | 201 |
+| `DELETE /sessoes` | Sair: encerra a sessão do token enviado no cabeçalho `Authorization` (RF002) | Todos | 200 |
 | `GET /jogos` | Listar jogos, com os filtros `titulo`, `genero`, `desenvolvedora` e `ano` (RF004) | Autenticado | 200 |
 | `POST /jogos` | Cadastrar jogo (RF003) | Administrador | 201 |
 | `GET /jogos/{id}` | Buscar um jogo | Autenticado | 200 |

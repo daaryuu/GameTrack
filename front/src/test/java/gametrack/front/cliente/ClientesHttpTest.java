@@ -110,6 +110,30 @@ class ClientesHttpTest {
     }
 
     @Test
+    void deveEncerrarASessaoEPararDeEnviarOToken() {
+        preparar(201, "{\"token\":\"abc123\"}");
+        sessoes.autenticar(CREDENCIAIS);
+        preparar(200, "{\"mensagem\":\"Sessão encerrada.\"}");
+
+        sessoes.encerrar();
+
+        assertEquals("DELETE /sessoes", requisicaoRecebida);
+        assertEquals("Bearer abc123", credencialRecebida);
+        preparar(200, "[]");
+        jogos.listar(FiltroJogoDTO.semFiltro());
+        assertNull(credencialRecebida);
+    }
+
+    @Test
+    void deveSairMesmoSemResposta() {
+        preparar(201, "{\"token\":\"abc123\"}");
+        sessoes.autenticar(CREDENCIAIS);
+        servidor.stop(0);
+
+        assertDoesNotThrow(sessoes::encerrar);
+    }
+
+    @Test
     void deveDevolverOPerfilDaContaOuODeMenorAcesso() {
         preparar(201, "{\"token\":\"abc\",\"perfil\":\"ADMINISTRADOR\"}");
         assertEquals(Perfil.ADMINISTRADOR, sessoes.autenticar(CREDENCIAIS));

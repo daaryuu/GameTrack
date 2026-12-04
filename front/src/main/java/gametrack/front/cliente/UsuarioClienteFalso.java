@@ -50,6 +50,11 @@ public class UsuarioClienteFalso implements UsuarioCliente, SessaoCliente {
         return APELIDO_ADMINISTRADOR.equals(apelido) ? Perfil.ADMINISTRADOR : Perfil.USUARIO;
     }
 
+    @Override
+    public void encerrar() {
+        // Em memória não há sessão guardada: sair só volta ao login.
+    }
+
     private String normalizar(String apelido) {
         return apelido.trim().toLowerCase(Locale.ROOT);
     }

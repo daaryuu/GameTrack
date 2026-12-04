@@ -46,6 +46,7 @@ public final class Mensagens {
             "Erro ao comunicar com o banco de dados.";
 
     public static final String CREDENCIAIS_INCORRETAS = "Apelido ou senha incorretos!";
+    public static final String SESSAO_ENCERRADA = "Sessão encerrada.";
     public static final String USUARIO_NAO_AUTENTICADO = "Usuário não autenticado.";
     public static final String EXCLUSIVO_ADMINISTRADOR =
             "Operação exclusiva do administrador.";

@@ -42,6 +42,7 @@ public class ItemDetalheView extends JPanel {
     private static final int MARGEM = 24;
     private static final int ESPACO = 16;
     private static final int ESPACO_PEQUENO = 4;
+    private static final int ESPACO_BOTOES = 8;
     private static final int PREENCHIMENTO_NOTA = 6;
     private static final int PREENCHIMENTO_NOTA_LATERAL = 12;
     private static final int LINHAS_DADOS = 3;
@@ -57,6 +58,8 @@ public class ItemDetalheView extends JPanel {
     private final BotaoLink linkBiblioteca = new BotaoLink("Minha biblioteca");
     private final BotaoArredondado botaoReview =
             new BotaoArredondado("Escrever review", Tema.ROXO);
+    private final BotaoArredondado botaoVoltar =
+            new BotaoArredondado("Voltar", Tema.FUNDO_BOTAO_SECUNDARIO);
     private ItemDTO item;
     private Consumer<ItemDTO> aoEscreverReview = escolhido -> { };
     private Runnable aoExpirarSessao = () -> { };
@@ -78,17 +81,21 @@ public class ItemDetalheView extends JPanel {
         conteudo.add(criarTrilha(), BorderLayout.NORTH);
         conteudo.add(corpo, BorderLayout.CENTER);
         add(conteudo, BorderLayout.NORTH);
-        add(botaoReview, BorderLayout.SOUTH);
+        JPanel botoes = painel(new BorderLayout(ESPACO_BOTOES, 0));
+        botoes.add(botaoVoltar, BorderLayout.WEST);
+        botoes.add(botaoReview, BorderLayout.CENTER);
+        add(botoes, BorderLayout.SOUTH);
         recarregar();
     }
 
     /**
-     * Define o que acontece ao clicar em "Minha biblioteca", no alto da tela.
+     * Define o que acontece ao clicar em "Voltar" ou em "Minha biblioteca", no alto da tela.
      *
      * @param acao ação a executar
      */
     public void definirAoVoltar(Runnable acao) {
         linkBiblioteca.addActionListener(evento -> acao.run());
+        botaoVoltar.addActionListener(evento -> acao.run());
     }
 
     /**

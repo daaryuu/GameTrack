@@ -2,6 +2,7 @@ package gametrack.back.routes;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.Gson;
@@ -13,6 +14,7 @@ import gametrack.back.model.SessaoDTO;
 import gametrack.back.model.Usuario;
 import gametrack.back.repositories.PersistenciaException;
 import gametrack.back.repositories.UsuarioRepository;
+import gametrack.back.seguranca.AutenticacaoException;
 import gametrack.back.seguranca.SessoesEmMemoria;
 import gametrack.back.services.AutenticacaoService;
 import java.io.IOException;
@@ -92,12 +94,25 @@ class SessaoRoutesTest {
     }
 
     @Test
+    void deveEncerrarASessaoAoSair() throws Exception {
+        SessaoDTO sessao = new Gson().fromJson(post(LOGIN_VALIDO).body(), SessaoDTO.class);
+        String credencial = "Bearer " + sessao.token();
+
+        conferir(sair(credencial), 200, Mensagens.SESSAO_ENCERRADA);
+
+        assertThrows(AutenticacaoException.class,
+                () -> sessoes.exigirUsuarioAutenticado(credencial));
+        conferir(sair(credencial), 200, Mensagens.SESSAO_ENCERRADA);
+        conferir(sair(null), 200, Mensagens.SESSAO_ENCERRADA);
+    }
+
+    @Test
     void deveResponder400ParaJsonInvalido() throws Exception {
         conferir(post("{\"apelido\":"), 400, Mensagens.CORPO_INVALIDO);
     }
 
     @Test
-    void deveResponder405ParaMetodoDiferenteDePost() throws Exception {
+    void deveResponder405ParaOutrosMetodos() throws Exception {
         conferir(enviar(HttpRequest.newBuilder(uri()).GET().build()),
                 405, Mensagens.METODO_NAO_PERMITIDO);
     }
@@ -122,6 +137,14 @@ class SessaoRoutesTest {
         return enviar(HttpRequest.newBuilder(uri())
                 .POST(HttpRequest.BodyPublishers.ofString(corpo))
                 .build());
+    }
+
+    private HttpResponse<String> sair(String credencial) throws Exception {
+        HttpRequest.Builder requisicao = HttpRequest.newBuilder(uri()).DELETE();
+        if (credencial != null) {
+            requisicao.header("Authorization", credencial);
+        }
+        return enviar(requisicao.build());
     }
 
     private HttpResponse<String> enviar(HttpRequest requisicao) throws Exception {
