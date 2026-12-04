@@ -90,7 +90,7 @@ public final class Mensagens {
     public static final String CATEGORIA_NAO_ENCONTRADA = "Categoria não encontrada!";
     public static final String REVIEW_SALVA_SUCESSO = "Review salva com sucesso!";
     public static final String REVIEW_ITEM_NAO_CONCLUIDO =
-            "Só é possível escrever review de item concluído!";
+            "Só é possível escrever review de item concluído ou platinado!";
     public static final String REVIEW_NOTA_INVALIDA = "A nota deve ser de 1 a 5 estrelas!";
     public static final String REVIEW_NAO_INFORMADA = "Escreva a sua review!";
     public static final String REVIEW_LONGA = "A review deve ter no máximo 2000 caracteres!";

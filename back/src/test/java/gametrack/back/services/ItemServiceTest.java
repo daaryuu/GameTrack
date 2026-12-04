@@ -227,10 +227,23 @@ class ItemServiceTest {
     }
 
     @Test
+    void deveEscreverEAlterarAReviewDeItemPlatinado() {
+        service.cadastrar(DONO, new NovoItemDTO(3, "PC"));
+        service.alterar(DONO, 1, new AlteracaoItemDTO("PLATINADO", null));
+
+        service.escreverReview(DONO, 1, new ReviewDTO(4, "Platinei."));
+        service.escreverReview(DONO, 1, new ReviewDTO(5, "Valeu cada troféu."));
+
+        ItemDTO item = service.buscarPorId(DONO, 1);
+        assertEquals(5, item.nota());
+        assertEquals("Valeu cada troféu.", item.review());
+    }
+
+    @Test
     void deveRecusarReviewDeItemNaoConcluido() {
         service.cadastrar(DONO, new NovoItemDTO(3, "PC"));
 
-        for (String status : List.of("BACKLOG", "SENDO_JOGADO", "ABANDONADO", "PLATINADO")) {
+        for (String status : List.of("BACKLOG", "SENDO_JOGADO", "ABANDONADO")) {
             service.alterar(DONO, 1, new AlteracaoItemDTO(status, null));
             conferirRecusa(() -> service.escreverReview(DONO, 1, new ReviewDTO(4, "Bom.")),
                     Mensagens.REVIEW_ITEM_NAO_CONCLUIDO);

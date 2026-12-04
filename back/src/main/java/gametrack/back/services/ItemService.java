@@ -184,15 +184,15 @@ public class ItemService {
     }
 
     /**
-     * Grava a review e a nota de um item concluído da biblioteca do usuário. Escrever de novo
-     * substitui a review anterior.
+     * Grava a review e a nota de um item concluído ou platinado da biblioteca do usuário.
+     * Escrever de novo substitui a review anterior.
      *
      * @param usuarioId identificador do usuário autenticado na sessão
      * @param itemId identificador do item
      * @param dados nota de 1 a 5 estrelas e texto da review
      * @throws AutenticacaoException se não houver usuário autenticado
-     * @throws NegocioException se o corpo faltar, o item não estiver concluído, a nota
-     *     estiver fora de 1 a 5 ou a review estiver vazia ou longa demais
+     * @throws NegocioException se o corpo faltar, o item não estiver concluído nem platinado,
+     *     a nota estiver fora de 1 a 5 ou a review estiver vazia ou longa demais
      * @throws NaoEncontradoException se o item não existir ou for de outro usuário
      */
     public void escreverReview(Integer usuarioId, int itemId, ReviewDTO dados) {
@@ -201,7 +201,7 @@ public class ItemService {
             throw new NegocioException(Mensagens.CORPO_INVALIDO);
         }
         ItemBiblioteca item = buscarDoDono(dono, itemId);
-        if (item.getStatus() != Status.CONCLUIDO) {
+        if (!item.getStatus().permiteReview()) {
             throw new NegocioException(Mensagens.REVIEW_ITEM_NAO_CONCLUIDO);
         }
         item.setNota(validarNota(dados.nota()));

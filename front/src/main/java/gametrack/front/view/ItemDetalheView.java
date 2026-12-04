@@ -10,7 +10,6 @@ import gametrack.front.componentes.PainelArredondado;
 import gametrack.front.componentes.Rotulo;
 import gametrack.front.componentes.Tema;
 import gametrack.front.dto.ItemDTO;
-import gametrack.front.dto.Status;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.Font;
@@ -23,8 +22,8 @@ import javax.swing.JTextArea;
 
 /**
  * Tela I_ItemDetalhe: mostra os dados do jogo e do item, com a categoria, a nota e a review,
- * e leva ao formulário de review. Só um item concluído pode receber review (RF012.1); para os
- * outros, a tela mostra a mensagem IE_ReviewStatus.
+ * e leva ao formulário de review. Só um item concluído ou platinado pode receber review
+ * (RF012.1); para os outros, a tela mostra a mensagem IE_ReviewStatus.
  *
  * @see RF008.1
  * @see RF012
@@ -37,8 +36,8 @@ public class ItemDetalheView extends JPanel {
     private static final String ERRO_AO_CARREGAR = "Não foi possível carregar o jogo";
     private static final String NAO_CONCLUIDO = "Jogo ainda não concluído";
     private static final String EXPLICACAO_NAO_CONCLUIDO = "Você só pode escrever uma review"
-            + " após concluir o jogo. Se já terminou, atualize o status para"
-            + " “Concluído” na sua biblioteca.";
+            + " após concluir o jogo. Se já terminou, atualize o status para “Concluído”"
+            + " ou “Platinado” na sua biblioteca.";
     private static final int MARGEM = 24;
     private static final int ESPACO = 16;
     private static final int ESPACO_PEQUENO = 4;
@@ -99,7 +98,7 @@ public class ItemDetalheView extends JPanel {
     }
 
     /**
-     * Define o que acontece ao clicar em "Escrever review" num item concluído.
+     * Define o que acontece ao clicar em "Escrever review" num item concluído ou platinado.
      *
      * @param acao recebe os dados atuais do item
      */
@@ -194,7 +193,7 @@ public class ItemDetalheView extends JPanel {
     }
 
     private void escreverReview() {
-        if (item.status() != Status.CONCLUIDO) {
+        if (!item.status().permiteReview()) {
             Dialogo.informar(this, NAO_CONCLUIDO, EXPLICACAO_NAO_CONCLUIDO);
             return;
         }

@@ -114,8 +114,9 @@ public class ItemClienteFalso implements ItemCliente {
     @Override
     public synchronized void escreverReview(int id, ReviewDTO dados) {
         ItemDTO atual = buscarPorId(id);
-        if (atual.status() != Status.CONCLUIDO) {
-            throw new ErroServidorException("Só é possível escrever review de item concluído!");
+        if (!atual.status().permiteReview()) {
+            throw new ErroServidorException(
+                    "Só é possível escrever review de item concluído ou platinado!");
         }
         if (dados.nota() == null || dados.nota() < NOTA_MINIMA || dados.nota() > NOTA_MAXIMA) {
             throw new ErroServidorException("A nota deve ser de 1 a 5 estrelas!");
