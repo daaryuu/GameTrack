@@ -2,7 +2,7 @@
 
 Sistema usado para registrar jogos zerados, platinados ou sendo jogados pelo usuário. Também permite organizar os jogos em bibliotecas e escrever reviews sobre os mesmos.
 
-> **Status:** projeto em desenvolvimento. As contas (cadastro e login), o CRUD do catálogo de jogos e o CRUD da biblioteca do usuário estão implementados. Faltam as categorias personalizadas e as reviews.
+> **Status:** projeto em desenvolvimento. As contas (cadastro e login), o CRUD do catálogo de jogos, o CRUD da biblioteca do usuário e as categorias personalizadas estão implementados. Faltam as reviews.
 
 ## 1. Contexto do Problema e Solução
 
@@ -27,9 +27,9 @@ Já disponíveis:
 - Consultar a biblioteca, filtrando por plataforma, gênero e status (RF008)
 - Alterar o status (_BackLog_, _Sendo Jogado_, _Concluído_, _Abandonado_, _Platinado_) e registrar o tempo jogado (RF009)
 - Excluir jogos da biblioteca, sem tirá-los do catálogo (RF010)
+- Criar categorias personalizadas, como _Jogos para jogar com os amigos_ e _Jogos difíceis_, aplicá-las aos jogos da biblioteca e filtrar a biblioteca por categoria (RF011)
 
 Planejadas:
-- Criar categorias personalizadas a gosto do usuário, como _Jogos para jogar com os amigos_, _Jogos difíceis_
 - Fazer reviews e notas de 1 estrela a 5 estrelas para jogos concluídos
 
 ## 2. Instruções para Uso
@@ -44,20 +44,31 @@ O programa tem duas partes: o servidor, ligado ao banco de dados, e o aplicativo
 Depois de 30 minutos sem uso, a sessão expira e o programa pede um novo login.
 
 ### 2.2 Minha biblioteca
-Depois do login, o programa abre a sua biblioteca. Para ir ao catálogo, clique em **Catálogo de Jogos**; para voltar, clique em **Minha biblioteca**.
+Depois do login, o programa abre a sua biblioteca. Para ir ao catálogo, clique em **Catálogo de Jogos**, e para ir às suas categorias, em **Minhas Categorias**. Das duas telas, volte com **Minha biblioteca**.
 
 | Ação | Como fazer |
 |---|---|
 | Adicionar jogo | Clique em **Adicionar novo jogo**, digite o nome e escolha o jogo na lista de sugestões, que vem do catálogo. Selecione a plataforma e clique em **Adicionar jogo na biblioteca**. O jogo entra com o status _BackLog_. O mesmo jogo pode ser adicionado de novo em outra plataforma. |
-| Filtrar | Escolha a plataforma e o gênero nas caixas e o status nos botões. A lista é atualizada na hora. |
+| Filtrar | Escolha a plataforma, o gênero e a categoria nas caixas e o status nos botões. A lista é atualizada na hora. |
 | Ver detalhes | Clique em **Detalhes** na linha do jogo. |
-| Alterar jogo | Clique em **Alterar jogo**, escolha o novo status e, se quiser, informe as horas jogadas na sessão (de 0 a 24, como `1,5`). As horas são somadas ao total. Clique em **Salvar alterações**. |
+| Alterar jogo | Clique em **Alterar jogo**, escolha o novo status e, se quiser, informe as horas jogadas na sessão (de 0 a 24, como `1,5`). As horas são somadas ao total. Em **Categoria (opcional)**, escolha uma das suas categorias, ou **Sem categoria** para tirar a que o jogo tem. Clique em **Salvar alterações**. |
 | Excluir jogo | Clique no **X** na linha do jogo e confirme em **Excluir jogo**. O jogo sai só da sua biblioteca e continua no catálogo. |
 
-### 2.3 Catálogo de jogos
+### 2.3 Minhas categorias
+A tela lista as suas categorias, com a descrição e a quantidade de jogos de cada uma. Cada jogo da biblioteca fica em no máximo uma categoria.
+
+| Ação | Como fazer |
+|---|---|
+| Criar categoria | Clique em **Nova categoria**, informe o nome (até 40 caracteres) e, se quiser, uma descrição (até 200 caracteres), e clique em **Criar categoria**. Você não pode ter duas categorias com o mesmo nome. |
+| Buscar | Digite parte do nome em **Buscar categoria** e clique em **Buscar**. Para ver todas de novo, apague o texto e busque outra vez. |
+| Ver os jogos | Clique em **Ver jogos** na linha da categoria. A biblioteca abre filtrada por ela. |
+
+Para colocar um jogo numa categoria, use **Alterar jogo** na biblioteca (seção 2.2).
+
+### 2.4 Catálogo de jogos
 Use os filtros de título, gênero, desenvolvedora e ano e clique em **Filtrar**. Para ver todos os jogos de novo, clique em **Limpar filtros**.
 
-### 2.4 Administrador
+### 2.5 Administrador
 A conta `admin` é criada pelo servidor (seção 3.2) e tem, no catálogo, as ações de manutenção:
 
 | Ação | Como fazer |
@@ -80,6 +91,8 @@ A conta `admin` é criada pelo servidor (seção 3.2) e tem, no catálogo, as a�
 1. Crie o banco e as tabelas. O script pode ser executado de novo sem apagar dados.
    - Git Bash, Linux ou macOS: `mysql -u <usuario> -p < sql/01_criar_tabelas.sql`
    - PowerShell: `cmd /c "mysql -u <usuario> -p < sql\01_criar_tabelas.sql"`
+
+   Se o seu banco foi criado antes da descrição das categorias, rode também o `sql/02_descricao_categoria.sql`, do mesmo jeito. Ele só acrescenta a coluna que falta e também pode ser executado de novo.
 2. Copie `back/src/main/resources/config.example.properties` para `back/src/main/resources/config.properties`, que é ignorado pelo Git, e preencha:
 
    | Propriedade | Conteúdo |
@@ -119,15 +132,18 @@ Os dados são trocados em JSON. As mensagens de erro e as de sucesso das gravaç
 | `GET /jogos/{id}` | Buscar um jogo | Autenticado | 200 |
 | `PUT /jogos/{id}` | Alterar jogo (RF005) | Administrador | 200 |
 | `DELETE /jogos/{id}` | Excluir jogo (RF006) | Administrador | 200 |
-| `GET /itens` | Listar os itens da própria biblioteca, com os filtros `plataforma`, `genero` e `status` (RF008) | Autenticado | 200 |
+| `GET /itens` | Listar os itens da própria biblioteca, com os filtros `plataforma`, `genero`, `status` e `categoria` (RF008 e RF011) | Autenticado | 200 |
 | `POST /itens` | Adicionar jogo à biblioteca; corpo `{"jogoId": 5, "plataforma": "PC"}` (RF007) | Autenticado | 201 |
 | `GET /itens/{id}` | Buscar um item da própria biblioteca | Autenticado | 200 |
 | `PUT /itens/{id}` | Alterar o status e somar minutos jogados; corpo `{"status": "CONCLUIDO", "minutos": 90}`, com os dois campos opcionais (RF009) | Autenticado | 200 |
 | `DELETE /itens/{id}` | Excluir item da biblioteca (RF010) | Autenticado | 200 |
+| `PUT /itens/{id}/categoria` | Aplicar uma categoria ao item com `{"categoriaId": 2}`, ou tirar a categoria com `{"categoriaId": null}` (RF011.1) | Autenticado | 200 |
+| `GET /categorias` | Listar as próprias categorias, com a quantidade de jogos (`jogos`) de cada uma e o filtro `nome` (RF011) | Autenticado | 200 |
+| `POST /categorias` | Criar categoria; corpo `{"nome": "Coop", "descricao": "Para jogar com amigos"}`, com a descrição opcional (RF011) | Autenticado | 201 |
 
-As rotas de jogos e de itens exigem o cabeçalho `Authorization: Bearer <token>`. As plataformas são `PC`, `NINTENDO` e `PLAYSTATION`, e os status são `BACKLOG`, `SENDO_JOGADO`, `CONCLUIDO`, `ABANDONADO` e `PLATINADO`. Cada usuário só vê e altera os próprios itens; o item de outro usuário é tratado como inexistente.
+As rotas de jogos, de itens e de categorias exigem o cabeçalho `Authorization: Bearer <token>`. As plataformas são `PC`, `NINTENDO` e `PLAYSTATION`, e os status são `BACKLOG`, `SENDO_JOGADO`, `CONCLUIDO`, `ABANDONADO` e `PLATINADO`. Cada usuário só vê e altera os próprios itens e categorias; o item ou a categoria de outro usuário é tratado como inexistente. Os itens trazem a categoria aplicada no campo `categoria`, que fica de fora quando o item não tem uma.
 
-Os erros são 400 (dados inválidos), 401 (sem autenticação ou credenciais incorretas), 403 (sem permissão), 404 (jogo ou item inexistente), 405 (método não permitido), 409 (exclusão de jogo que está em alguma biblioteca) e 500 (falha no servidor ou no banco). As sessões ficam na memória do servidor, então reiniciá-lo exige um novo login.
+Os erros são 400 (dados inválidos), 401 (sem autenticação ou credenciais incorretas), 403 (sem permissão), 404 (jogo, item ou categoria inexistente), 405 (método não permitido), 409 (exclusão de jogo que está em alguma biblioteca) e 500 (falha no servidor ou no banco). As sessões ficam na memória do servidor, então reiniciá-lo exige um novo login.
 
 ### 3.5 Como contribuir
 O trabalho em equipe segue os padrões definidos na pasta [`Padrões Adotados`](Padrões%20Adotados):
