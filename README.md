@@ -192,6 +192,15 @@ Cobertura de linhas medida pelo JaCoCo com os 129 testes:
 - **Telas do front:** as telas Swing não têm testes automáticos. Elas foram conferidas manualmente, seguindo o protótipo do Figma. No front, os testes se concentram no cliente HTTP, que é o contrato com o servidor; a parte não coberta do pacote `cliente` são os clientes em memória, usados só para ver as telas sem servidor.
 - **Pontos de entrada:** a classe `Servidor` e a classe `Aplicacao` só montam e iniciam o sistema e não têm regra a testar.
 
+#### Testes de validação
+Os testes de validação (caixa-preta) conferem o sistema pela interface, como o usuário o usa. Os casos de teste, escritos a partir dos fluxos dos casos de uso, estão em [`teste/Casos_de_Teste_de_Validacao.md`](teste/Casos_de_Teste_de_Validacao.md), com os dados de entrada, a saída esperada, o print da saída obtida e o resultado de cada um.
+
+Os casos são executados automaticamente pelo **AssertJ Swing**, que abre o aplicativo, clica nos botões, digita nos campos e confere as mensagens na tela. Eles ficam fora do `mvn test` comum, porque usam o mouse e o teclado, e rodam com:
+```
+mvn -pl front test -Pvalidacao
+```
+Durante a execução, de cerca de um minuto, não mexa no mouse nem no teclado. Os prints de cada caso ficam em `front/target/validacao`.
+
 ### 3.6 Como contribuir
 O trabalho em equipe segue os padrões definidos na pasta [`Padrões Adotados`](Padrões%20Adotados):
 
@@ -217,7 +226,7 @@ As tarefas estão no quadro Kanban do projeto, na aba **Projects** do repositór
 - Comunicação entre frontend e backend:
   - HTTP e JSON, com o Gson
 - Build e testes:
-  - Maven, JUnit e JaCoCo (cobertura dos testes)
+  - Maven, JUnit, JaCoCo (cobertura dos testes) e AssertJ Swing (testes de validação pela interface)
 - IDE:
   - VSCode
 - Versionamento e gestão:
@@ -247,6 +256,7 @@ GameTrack/
 │       ├── main/java/gametrack/front/  view, componentes, cliente, dto
 │       └── test/java/gametrack/front/  Testes
 ├── sql/                           Scripts do banco de dados (MySQL)
+├── teste/                         Casos de teste de validação, com os prints da execução
 ├── docs/
 │   └── diagramas/                 Diagramas de classes, de pacotes, de sequência e de implantação
 ├── Requisitos/                    Documento de requisitos

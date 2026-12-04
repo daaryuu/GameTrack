@@ -42,8 +42,19 @@ public final class Aplicacao {
     public static void main(String[] args) {
         System.setProperty("awt.useSystemAAFontSettings", "on");
         System.setProperty("swing.aatext", "true");
-        SwingUtilities.invokeLater(() -> abrirJanela(
-                args.length > 0 ? criarTelasHttp(args[0]) : criarTelasEmMemoria()));
+        SwingUtilities.invokeLater(() -> criarJanela(args).setVisible(true));
+    }
+
+    /**
+     * Monta a janela do aplicativo, na tela de login, ainda sem exibi-la. Os testes de
+     * validação usam este método para abrir o aplicativo como o usuário o abre.
+     *
+     * @param args opcionalmente, o endereço do servidor
+     * @return janela pronta para ser exibida
+     */
+    public static JFrame criarJanela(String[] args) {
+        return montarJanela(
+                args.length > 0 ? criarTelasHttp(args[0]) : criarTelasEmMemoria());
     }
 
     private static PrincipalView criarTelasHttp(String urlBase) {
@@ -64,13 +75,13 @@ public final class Aplicacao {
                 new Clientes(contas, contas, catalogo, biblioteca, categorias));
     }
 
-    private static void abrirJanela(PrincipalView telas) {
+    private static JFrame montarJanela(PrincipalView telas) {
         JFrame janela = new JFrame(TITULO_JANELA);
         janela.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         janela.setContentPane(telas);
         janela.setSize(LARGURA_JANELA, ALTURA_JANELA);
         janela.setMinimumSize(new Dimension(LARGURA_MINIMA, ALTURA_MINIMA));
         janela.setLocationRelativeTo(null);
-        janela.setVisible(true);
+        return janela;
     }
 }
