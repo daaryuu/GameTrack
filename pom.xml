@@ -22,6 +22,7 @@
     <junit.version>5.12.2</junit.version>
     <mockito.version>5.17.0</mockito.version>
     <gson.version>2.13.1</gson.version>
+    <jacoco.version>0.8.14</jacoco.version>
   </properties>
 
   <!-- Versões das dependências compartilhadas pelos dois módulos. -->
@@ -62,5 +63,29 @@
         </plugin>
       </plugins>
     </pluginManagement>
+    <plugins>
+      <!-- Cobertura dos testes: o JaCoCo acompanha a execução dos testes e, ao final do
+           mvn test, gera o relatório em target/site/jacoco/index.html de cada módulo. -->
+      <plugin>
+        <groupId>org.jacoco</groupId>
+        <artifactId>jacoco-maven-plugin</artifactId>
+        <version>${jacoco.version}</version>
+        <executions>
+          <execution>
+            <id>preparar-cobertura</id>
+            <goals>
+              <goal>prepare-agent</goal>
+            </goals>
+          </execution>
+          <execution>
+            <id>relatorio-cobertura</id>
+            <phase>test</phase>
+            <goals>
+              <goal>report</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
   </build>
 </project>

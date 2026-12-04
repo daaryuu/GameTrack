@@ -103,7 +103,7 @@ A conta `admin` é criada pelo servidor (seção 3.2) e tem, no catálogo, as a�
    | `sessao.expiracao.minutos` | Minutos sem uso até a sessão expirar (30 no modelo) |
 
    O servidor cria a conta `admin` ao iniciar, se ela não existir. Mudar `admin.senha` depois não altera a senha da conta já criada.
-3. Compile e rode os testes na raiz do projeto: `mvn clean package`. Os testes não precisam do banco.
+3. Compile e rode os testes na raiz do projeto: `mvn clean package`. Os testes não precisam do banco (veja a seção 3.5).
 
 ### 3.3 Como executar
 Rode os comandos na raiz do projeto.
@@ -146,7 +146,53 @@ As rotas de jogos, de itens e de categorias exigem o cabeçalho `Authorization: 
 
 Os erros são 400 (dados inválidos), 401 (sem autenticação ou credenciais incorretas), 403 (sem permissão), 404 (jogo, item ou categoria inexistente), 405 (método não permitido), 409 (exclusão de jogo que está em alguma biblioteca) e 500 (falha no servidor ou no banco). As sessões ficam na memória do servidor, então reiniciá-lo exige um novo login.
 
-### 3.5 Como contribuir
+### 3.5 Testes e cobertura
+Os testes unitários usam o **JUnit 5**, e a cobertura é medida pelo **JaCoCo**. Os testes não precisam do banco: no lugar dos repositórios JDBC, eles usam repositórios falsos, que guardam os dados em memória.
+
+Para rodar os testes e gerar o relatório de cobertura, use na raiz do projeto:
+```
+mvn clean test
+```
+Ao final, cada módulo tem o seu relatório, que abre no navegador e mostra, classe por classe, as linhas executadas pelos testes (verde) e as que nenhum teste executou (vermelho):
+- `back/target/site/jacoco/index.html`
+- `front/target/site/jacoco/index.html`
+
+#### Operações testadas
+São 129 testes em 14 classes. Algumas das operações cobertas:
+
+| Operação | Classe de teste | O que os testes conferem |
+|---|---|---|
+| Cadastrar conta (RF001) | `UsuarioServiceTest` | Apelido de 3 a 30 caracteres e sem repetição, senha com no mínimo 8 caracteres, senha gravada só como hash |
+| Cadastrar, alterar e excluir jogo (RF003, RF005 e RF006) | `JogoServiceTest` | Só o administrador mantém o catálogo, dados obrigatórios, ano de 1950 a 2100, recusa de exclusão de jogo que está em alguma biblioteca |
+| Alterar item da biblioteca (RF009) | `ItemServiceTest` | Tempo da sessão de 0 a 1440 minutos somado ao total, status válido, item de outro usuário tratado como inexistente |
+| Criar categoria (RF011) | `CategoriaServiceTest` | Nome obrigatório e sem repetição para o mesmo usuário, mesmo com maiúsculas diferentes, e limites de tamanho |
+| Escrever review (RF012) | `ItemServiceTest` | Só jogo concluído ou platinado, nota de 1 a 5, review obrigatória e com até 2000 caracteres |
+| Rotas HTTP | `JogoRoutesTest`, `ItemRoutesTest`, `CategoriaRoutesTest` e outras | Status e corpo de cada resposta, com servidor HTTP real e sessões reais |
+| Cliente HTTP do aplicativo | `ClientesHttpTest` | Método, caminho, corpo e token de cada requisição, e o tratamento dos erros do servidor |
+
+#### Análise da cobertura
+Cobertura de linhas medida pelo JaCoCo com os 129 testes:
+
+| Módulo | Pacote | Linhas cobertas |
+|---|---|---|
+| Back | `services` (regras de negócio) | 98,5% |
+| Back | `routes` (rotas HTTP) | 97,7% |
+| Back | `controllers`, `model` e `seguranca` | 100% |
+| Back | `config` | 66,7% |
+| Back | `repositories` (acesso ao banco) | 2,3% |
+| Back | **Total do módulo** | **75,9%** (80,2% dos desvios) |
+| Front | `dto` | 92,1% |
+| Front | `cliente` | 43,9% |
+| Front | `view` e `componentes` (telas Swing) | cerca de 1% |
+| Front | **Total do módulo** | **7,3%** |
+
+- **Regras de negócio e rotas:** estão quase totalmente cobertas, porque concentram as regras dos requisitos. Ficaram de fora só tratamentos de situações raras: o item ser excluído no instante entre a busca e a gravação, e parâmetros de consulta mal codificados, que o próprio servidor HTTP do Java já recusa antes de chegar às rotas.
+- **Configuração:** os testes leem as propriedades de um texto preparado no próprio teste; a leitura do arquivo `config.properties` acontece só quando o servidor inicia.
+- **Repositórios JDBC:** a cobertura é baixa porque os testes unitários não usam o banco, de propósito, para rodar em qualquer máquina. Os comandos SQL foram conferidos de ponta a ponta, com o servidor ligado a um MySQL/MariaDB de teste, a cada requisito.
+- **Telas do front:** as telas Swing não têm testes automáticos. Elas foram conferidas manualmente, seguindo o protótipo do Figma. No front, os testes se concentram no cliente HTTP, que é o contrato com o servidor; a parte não coberta do pacote `cliente` são os clientes em memória, usados só para ver as telas sem servidor.
+- **Pontos de entrada:** a classe `Servidor` e a classe `Aplicacao` só montam e iniciam o sistema e não têm regra a testar.
+
+### 3.6 Como contribuir
 O trabalho em equipe segue os padrões definidos na pasta [`Padrões Adotados`](Padrões%20Adotados):
 
 | Assunto | Resumo | Documento |
@@ -156,7 +202,7 @@ O trabalho em equipe segue os padrões definidos na pasta [`Padrões Adotados`](
 | Código | 10 regras de codificação: notação de nomes, Javadoc, métodos pequenos, SOLID, exceções, SQL parametrizado, entre outras. | [Padrões de Codificação](Padrões%20Adotados/Padrões%20de%20Codificação.md) |
 | Requisitos | Regras de verificação e análise aplicadas a cada requisito. | [Regras de Verificação e Análise de Requisitos](Padrões%20Adotados/Regras%20de%20Verificação%20e%20Análise%20de%20Requisitos.md) |
 
-### 3.6 Acompanhamento das tarefas
+### 3.7 Acompanhamento das tarefas
 As tarefas estão no quadro Kanban do projeto, na aba **Projects** do repositório. Cada tarefa é uma issue cujo nome começa com o código do requisito (por exemplo, `[RF003] Cadastrar jogo no catálogo`). A tarefa vai para **Desenvolvendo** ao ser iniciada, passa por **Teste de Sistema** e termina em **Finalizado**.
 
 ## 4. Tecnologias
@@ -171,7 +217,7 @@ As tarefas estão no quadro Kanban do projeto, na aba **Projects** do repositór
 - Comunicação entre frontend e backend:
   - HTTP e JSON, com o Gson
 - Build e testes:
-  - Maven e JUnit
+  - Maven, JUnit e JaCoCo (cobertura dos testes)
 - IDE:
   - VSCode
 - Versionamento e gestão:
