@@ -124,6 +124,7 @@ public class CatalogoListaView extends JPanel {
         add(criarCorpo(), BorderLayout.CENTER);
         add(criarRodape(), BorderLayout.SOUTH);
         definirOpcoesPadrao();
+        tabela.definirAoAcionar(AcaoJogo.VER_DETALHES, this::mostrarDetalhes);
         tabela.definirAoAcionar(AcaoJogo.EXCLUIR, this::confirmarExclusao);
         carregarJogos(FiltroJogoDTO.semFiltro());
     }
@@ -153,15 +154,6 @@ public class CatalogoListaView extends JPanel {
      */
     public void definirAoExpirarSessao(Runnable acao) {
         this.aoExpirarSessao = acao;
-    }
-
-    /**
-     * Define o que acontece ao clicar em "Ver detalhes" de um jogo.
-     *
-     * @param acao recebe o jogo da linha clicada
-     */
-    public void definirAoVerDetalhes(Consumer<JogoDTO> acao) {
-        tabela.definirAoAcionar(AcaoJogo.VER_DETALHES, acao);
     }
 
     /**
@@ -339,6 +331,14 @@ public class CatalogoListaView extends JPanel {
         mensagem.setText(" ");
         new Tarefa<>(() -> cliente.listar(filtro),
                 jogos -> exibirJogos(jogos, filtro), this::tratarErro).execute();
+    }
+
+    /** Mostra os dados do jogo da linha clicada em "Ver detalhes". */
+    private void mostrarDetalhes(JogoDTO jogo) {
+        Dialogo.informar(this, jogo.titulo(), String.join("\n",
+                "Gênero: " + jogo.genero(),
+                "Desenvolvedora: " + jogo.desenvolvedora(),
+                "Ano de lançamento: " + jogo.ano()));
     }
 
     private void confirmarExclusao(JogoDTO jogo) {

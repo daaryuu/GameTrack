@@ -65,7 +65,7 @@ A tela lista as suas categorias, com a descrição e a quantidade de jogos de ca
 Para colocar um jogo numa categoria, use **Alterar jogo** na biblioteca (seção 2.2).
 
 ### 2.4 Catálogo de jogos
-Use os filtros de título, gênero, desenvolvedora e ano e clique em **Filtrar**. Para ver todos os jogos de novo, clique em **Limpar filtros**.
+Use os filtros de título, gênero, desenvolvedora e ano e clique em **Filtrar**. Para ver todos os jogos de novo, clique em **Limpar filtros**. Para ver o gênero, a desenvolvedora e o ano de lançamento de um jogo, clique em **Ver detalhes** na linha dele.
 
 ### 2.5 Administrador
 A conta `admin` é criada pelo servidor (seção 3.2) e tem, no catálogo, as ações de manutenção:
@@ -75,8 +75,6 @@ A conta `admin` é criada pelo servidor (seção 3.2) e tem, no catálogo, as a�
 | Cadastrar jogo | Clique em **Adicionar Jogo**, preencha todos os campos e clique em **Cadastrar jogo**. |
 | Alterar jogo | Clique em **Alterar jogo** na linha do jogo, mude os dados e clique em **Salvar alterações**. |
 | Excluir jogo | Clique no **X** na linha do jogo e confirme em **Excluir jogo**. A exclusão não pode ser desfeita. Um jogo que está na biblioteca de algum usuário não pode ser excluído. |
-
-> O botão **Ver detalhes** do catálogo ainda não tem função.
 
 ## 3. Instruções para DEVs
 
