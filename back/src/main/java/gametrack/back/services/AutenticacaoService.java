@@ -55,6 +55,15 @@ public class AutenticacaoService {
         return new SessaoDTO(sessoes.abrir(usuario.getId()), usuario.getPerfil());
     }
 
+    /**
+     * Encerra a sessão, para que o token não sirva mais, mesmo antes de expirar.
+     *
+     * @param credencial valor do cabeçalho de autenticação
+     */
+    public void encerrar(String credencial) {
+        sessoes.encerrar(credencial);
+    }
+
     private boolean temCredenciais(CredenciaisDTO credenciais) {
         return credenciais != null
                 && credenciais.apelido() != null && !credenciais.apelido().isBlank()

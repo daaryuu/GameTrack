@@ -36,4 +36,15 @@ public class SessaoClienteHttp implements SessaoCliente {
         // Sem um perfil conhecido, vale o de menor acesso.
         return sessao.perfil() != null ? sessao.perfil() : Perfil.USUARIO;
     }
+
+    @Override
+    public void encerrar() {
+        try {
+            conexao.delete(CAMINHO_SESSOES);
+        } catch (ErroServidorException e) {
+            // Sem resposta do servidor, a sessão dele expira sozinha (RNF007).
+        } finally {
+            conexao.definirToken(null);
+        }
+    }
 }

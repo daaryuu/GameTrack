@@ -65,6 +65,8 @@ public class BibliotecaListaView extends JPanel {
             new BotaoArredondado("Catálogo de Jogos", Tema.FUNDO_BOTAO_SECUNDARIO);
     private final BotaoArredondado botaoCategorias =
             new BotaoArredondado("Minhas Categorias", Tema.FUNDO_BOTAO_SECUNDARIO);
+    private final BotaoArredondado botaoSair =
+            new BotaoArredondado("Sair", Tema.FUNDO_BOTAO_SECUNDARIO);
     private final BotaoArredondado botaoAdicionar =
             new BotaoArredondado("+  Adicionar novo jogo", Tema.ROXO);
     private Status statusEscolhido;
@@ -145,6 +147,15 @@ public class BibliotecaListaView extends JPanel {
         botaoCategorias.addActionListener(evento -> acao.run());
     }
 
+    /**
+     * Define o que acontece ao clicar em "Sair".
+     *
+     * @param acao ação a executar, como encerrar a sessão e voltar ao login
+     */
+    public void definirAoSair(Runnable acao) {
+        botaoSair.addActionListener(evento -> acao.run());
+    }
+
     /** Busca de novo a biblioteca inteira, sem filtros, para mostrar dados atualizados. */
     public void recarregar() {
         recarregar(null);
@@ -219,6 +230,8 @@ public class BibliotecaListaView extends JPanel {
         botao.add(botaoCatalogo);
         botao.add(Box.createHorizontalStrut(ESPACO_PEQUENO));
         botao.add(botaoCategorias);
+        botao.add(Box.createHorizontalStrut(ESPACO_PEQUENO));
+        botao.add(botaoSair);
         JPanel cabecalho = painel(new BorderLayout());
         cabecalho.add(textos, BorderLayout.WEST);
         cabecalho.add(botao, BorderLayout.EAST);

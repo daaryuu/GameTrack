@@ -13,8 +13,8 @@ import javax.swing.JPanel;
  * conta e, depois da autenticação, à biblioteca (RF002). Da biblioteca se vai ao catálogo e
  * aos formulários de item e às categorias, que levam ao formulário de categoria e de volta à
  * biblioteca, já filtrada, e aos detalhes de cada jogo, que levam ao formulário de review; do
- * catálogo, o administrador chega aos formulários de jogo. Se a sessão expirar, volta ao
- * login.
+ * catálogo, o administrador chega aos formulários de jogo. Se o usuário clicar em "Sair" ou
+ * a sessão expirar, volta ao login.
  *
  * @see RF001
  * @see RF002
@@ -39,6 +39,7 @@ public class PrincipalView extends JPanel {
     private static final String JOGO_ALTERADO = "Jogo alterado com sucesso!";
     private static final String CONTA_CADASTRADA = "Conta cadastrada com sucesso!";
     private static final String SESSAO_EXPIRADA = "Sua sessão expirou. Entre novamente.";
+    private static final String SAIU = "Você saiu da sua conta.";
     private static final String SEM_MENSAGEM = " ";
 
     private final CardLayout layout = new CardLayout();
@@ -85,6 +86,9 @@ public class PrincipalView extends JPanel {
         configurarCatalogo(telas, expirar);
         configurarBiblioteca(telas, expirar);
         configurarCategorias(telas, expirar);
+        Runnable sair = () -> sair(atual);
+        telas.catalogo().definirAoSair(sair);
+        telas.biblioteca().definirAoSair(sair);
         add(telas.catalogo(), CATALOGO);
         add(telas.biblioteca(), BIBLIOTECA);
         add(telas.categorias(), CATEGORIAS);
@@ -188,8 +192,30 @@ public class PrincipalView extends JPanel {
         if (sessaoQueExpirou != sessao) {
             return;
         }
-        sessao = null;
+        voltarAoLogin();
         login.exibirErro(SESSAO_EXPIRADA);
+    }
+
+    private void sair(Object sessaoQueSaiu) {
+        if (sessaoQueSaiu != sessao) {
+            return;
+        }
+        // Ignora os avisos que ainda chegarem desta sessão, como o de expirar.
+        sessao = null;
+        // O login só volta depois da resposta, para um novo login não usar o token antigo.
+        new Tarefa<>(() -> {
+            clientes.sessoes().encerrar();
+            return sessaoQueSaiu;
+        }, saiu -> concluirSaida(), falha -> concluirSaida()).execute();
+    }
+
+    private void concluirSaida() {
+        voltarAoLogin();
+        login.exibirSucesso(SAIU);
+    }
+
+    private void voltarAoLogin() {
+        sessao = null;
         layout.show(this, LOGIN);
         for (Component tela : getComponents()) {
             if (tela != login && tela != cadastro) {

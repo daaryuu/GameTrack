@@ -1,5 +1,6 @@
 package gametrack.back.controllers;
 
+import gametrack.back.config.Mensagens;
 import gametrack.back.model.CredenciaisDTO;
 import gametrack.back.model.SessaoDTO;
 import gametrack.back.services.AutenticacaoService;
@@ -30,5 +31,16 @@ public class SessaoController {
      */
     public SessaoDTO autenticar(CredenciaisDTO credenciais) {
         return autenticacaoService.autenticar(credenciais);
+    }
+
+    /**
+     * Processa a solicitação de sair do sistema.
+     *
+     * @param credencial valor do cabeçalho de autenticação
+     * @return mensagem de sucesso
+     */
+    public String encerrar(String credencial) {
+        autenticacaoService.encerrar(credencial);
+        return Mensagens.SESSAO_ENCERRADA;
     }
 }

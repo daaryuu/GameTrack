@@ -71,6 +71,18 @@ public class SessoesEmMemoria implements VerificadorAutenticacao {
         return sessao.usuarioId();
     }
 
+    /**
+     * Encerra a sessão da credencial, como ao clicar em "Sair". Uma credencial que não existe
+     * mais, como a de uma sessão já expirada, não muda nada.
+     *
+     * @param credencial valor do cabeçalho de autenticação, no formato {@code Bearer <token>}
+     */
+    public synchronized void encerrar(String credencial) {
+        if (credencial != null && credencial.startsWith(PREFIXO_CREDENCIAL)) {
+            sessoes.remove(credencial.substring(PREFIXO_CREDENCIAL.length()));
+        }
+    }
+
     private boolean eExpirada(Sessao sessao) {
         return !relogio.instant().isBefore(sessao.ultimoUso().plus(tempoSemUso));
     }
