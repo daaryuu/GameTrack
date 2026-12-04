@@ -17,11 +17,13 @@ import gametrack.back.model.ItemDTO;
 import gametrack.back.model.Jogo;
 import gametrack.back.model.NovoItemDTO;
 import gametrack.back.model.Plataforma;
+import gametrack.back.model.ReviewDTO;
 import gametrack.back.model.Status;
 import gametrack.back.repositories.CategoriaRepositoryFalso;
 import gametrack.back.repositories.ItemRepositoryFalso;
 import gametrack.back.repositories.JogoRepositoryFalso;
 import gametrack.back.seguranca.AutenticacaoException;
+import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,6 +37,7 @@ import org.junit.jupiter.api.function.Executable;
  * @see RF009
  * @see RF010
  * @see RF011.1
+ * @see RF012
  */
 class ItemServiceTest {
 
@@ -208,8 +211,58 @@ class ItemServiceTest {
     }
 
     @Test
+    void deveEscreverEReescreverAReviewDeItemConcluido() {
+        service.cadastrar(DONO, new NovoItemDTO(3, "PC"));
+        service.alterar(DONO, 1, new AlteracaoItemDTO("CONCLUIDO", null));
+
+        service.escreverReview(DONO, 1, new ReviewDTO(4, "  Combate ágil.  "));
+        ItemDTO item = service.buscarPorId(DONO, 1);
+        assertEquals(4, item.nota());
+        assertEquals("Combate ágil.", item.review());
+
+        service.escreverReview(DONO, 1, new ReviewDTO(5, "Melhor na segunda vez."));
+        assertEquals(5, service.buscarPorId(DONO, 1).nota());
+        service.alterar(DONO, 1, new AlteracaoItemDTO("PLATINADO", null));
+        assertEquals("Melhor na segunda vez.", service.buscarPorId(DONO, 1).review());
+    }
+
+    @Test
+    void deveRecusarReviewDeItemNaoConcluido() {
+        service.cadastrar(DONO, new NovoItemDTO(3, "PC"));
+
+        for (String status : List.of("BACKLOG", "SENDO_JOGADO", "ABANDONADO", "PLATINADO")) {
+            service.alterar(DONO, 1, new AlteracaoItemDTO(status, null));
+            conferirRecusa(() -> service.escreverReview(DONO, 1, new ReviewDTO(4, "Bom.")),
+                    Mensagens.REVIEW_ITEM_NAO_CONCLUIDO);
+        }
+        assertNull(service.buscarPorId(DONO, 1).review());
+    }
+
+    @Test
+    void deveExigirNotaDe1A5EReviewValida() {
+        service.cadastrar(DONO, new NovoItemDTO(3, "PC"));
+        service.alterar(DONO, 1, new AlteracaoItemDTO("CONCLUIDO", null));
+
+        for (Integer nota : Arrays.asList(null, 0, 6, -1)) {
+            conferirRecusa(() -> service.escreverReview(DONO, 1, new ReviewDTO(nota, "Bom.")),
+                    Mensagens.REVIEW_NOTA_INVALIDA);
+        }
+        conferirRecusa(() -> service.escreverReview(DONO, 1, new ReviewDTO(3, "  ")),
+                Mensagens.REVIEW_NAO_INFORMADA);
+        conferirRecusa(() -> service.escreverReview(DONO, 1, new ReviewDTO(3, "x".repeat(2001))),
+                Mensagens.REVIEW_LONGA);
+        conferirRecusa(() -> service.escreverReview(DONO, 1, null), Mensagens.CORPO_INVALIDO);
+        service.escreverReview(DONO, 1, new ReviewDTO(1, "x".repeat(2000)));
+        assertEquals(1, service.buscarPorId(DONO, 1).nota());
+        assertThrows(NaoEncontradoException.class, () -> service.escreverReview(
+                OUTRO_USUARIO, 1, new ReviewDTO(5, "Bom.")));
+    }
+
+    @Test
     void deveExigirUsuarioAutenticado() {
         assertThrows(AutenticacaoException.class, () -> service.listar(null, null));
+        assertThrows(AutenticacaoException.class,
+                () -> service.escreverReview(null, 1, new ReviewDTO(5, "Bom.")));
         assertThrows(AutenticacaoException.class,
                 () -> service.aplicarCategoria(null, 1, new AplicacaoCategoriaDTO(null)));
         assertThrows(AutenticacaoException.class,

@@ -6,6 +6,7 @@ import gametrack.front.dto.FiltroItemDTO;
 import gametrack.front.dto.ItemDTO;
 import gametrack.front.dto.JogoDTO;
 import gametrack.front.dto.NovoItemDTO;
+import gametrack.front.dto.ReviewDTO;
 import gametrack.front.dto.Status;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -22,10 +23,13 @@ import java.util.Map;
  * @see RF009
  * @see RF010
  * @see RF011.1
+ * @see RF012
  */
 public class ItemClienteFalso implements ItemCliente {
 
     private static final int MINUTOS_MAXIMOS_SESSAO = 1440;
+    private static final int NOTA_MINIMA = 1;
+    private static final int NOTA_MAXIMA = 5;
 
     private final JogoCliente catalogo;
     private final CategoriaClienteFalso categorias;
@@ -82,7 +86,8 @@ public class ItemClienteFalso implements ItemCliente {
                     "Este jogo já está na sua biblioteca nessa plataforma!");
         }
         int id = proximoId++;
-        itens.put(id, new ItemDTO(id, jogo, dados.plataforma(), Status.BACKLOG, 0, null));
+        itens.put(id, new ItemDTO(id, jogo, dados.plataforma(), Status.BACKLOG, 0, null,
+                null, null));
     }
 
     @Override
@@ -95,7 +100,7 @@ public class ItemClienteFalso implements ItemCliente {
         }
         Status status = dados.status() == null ? atual.status() : dados.status();
         itens.put(id, new ItemDTO(id, atual.jogo(), atual.plataforma(), status,
-                atual.tempoJogadoMin() + minutos, atual.categoria()));
+                atual.tempoJogadoMin() + minutos, atual.categoria(), atual.nota(), atual.review()));
     }
 
     @Override
@@ -103,7 +108,23 @@ public class ItemClienteFalso implements ItemCliente {
         ItemDTO atual = buscarPorId(id);
         CategoriaDTO categoria = categoriaId == null ? null : categorias.buscarPorId(categoriaId);
         itens.put(id, new ItemDTO(id, atual.jogo(), atual.plataforma(), atual.status(),
-                atual.tempoJogadoMin(), categoria));
+                atual.tempoJogadoMin(), categoria, atual.nota(), atual.review()));
+    }
+
+    @Override
+    public synchronized void escreverReview(int id, ReviewDTO dados) {
+        ItemDTO atual = buscarPorId(id);
+        if (atual.status() != Status.CONCLUIDO) {
+            throw new ErroServidorException("Só é possível escrever review de item concluído!");
+        }
+        if (dados.nota() == null || dados.nota() < NOTA_MINIMA || dados.nota() > NOTA_MAXIMA) {
+            throw new ErroServidorException("A nota deve ser de 1 a 5 estrelas!");
+        }
+        if (dados.review() == null || dados.review().isBlank()) {
+            throw new ErroServidorException("Escreva a sua review!");
+        }
+        itens.put(id, new ItemDTO(id, atual.jogo(), atual.plataforma(), atual.status(),
+                atual.tempoJogadoMin(), atual.categoria(), dados.nota(), dados.review().trim()));
     }
 
     @Override

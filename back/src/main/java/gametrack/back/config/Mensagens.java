@@ -28,6 +28,9 @@ public final class Mensagens {
     public static final int MINUTOS_MAXIMOS_SESSAO = 1440;
     public static final int TAMANHO_MAXIMO_NOME_CATEGORIA = 40;
     public static final int TAMANHO_MAXIMO_DESCRICAO_CATEGORIA = 200;
+    public static final int NOTA_MINIMA = 1;
+    public static final int NOTA_MAXIMA = 5;
+    public static final int TAMANHO_MAXIMO_REVIEW = 2000;
 
     public static final String CONTA_CADASTRADA_SUCESSO = "Conta cadastrada com sucesso!";
     public static final String SENHA_NAO_INFORMADA = "Informe a senha!";
@@ -84,6 +87,12 @@ public final class Mensagens {
             "A categoria informada no filtro deve ser numérica.";
     public static final String CATEGORIA_DUPLICADA = "Você já tem uma categoria com esse nome!";
     public static final String CATEGORIA_NAO_ENCONTRADA = "Categoria não encontrada!";
+    public static final String REVIEW_SALVA_SUCESSO = "Review salva com sucesso!";
+    public static final String REVIEW_ITEM_NAO_CONCLUIDO =
+            "Só é possível escrever review de item concluído!";
+    public static final String REVIEW_NOTA_INVALIDA = "A nota deve ser de 1 a 5 estrelas!";
+    public static final String REVIEW_NAO_INFORMADA = "Escreva a sua review!";
+    public static final String REVIEW_LONGA = "A review deve ter no máximo 2000 caracteres!";
     public static final String ANO_FILTRO_INVALIDO =
             "O ano informado no filtro deve ser numérico.";
     public static final String PARAMETROS_INVALIDOS = "Os parâmetros da consulta são inválidos.";

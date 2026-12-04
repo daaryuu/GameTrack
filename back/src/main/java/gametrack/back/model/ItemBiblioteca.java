@@ -2,12 +2,13 @@ package gametrack.back.model;
 
 /**
  * Item da biblioteca: liga um usuário a um jogo do catálogo e guarda a plataforma, o status,
- * o tempo jogado e a categoria.
+ * o tempo jogado, a categoria, a nota e a review.
  *
  * @see RF007
  * @see RF008
  * @see RF009
  * @see RF011.1
+ * @see RF012
  */
 public class ItemBiblioteca {
 
@@ -18,6 +19,8 @@ public class ItemBiblioteca {
     private Status status = Status.BACKLOG;
     private int tempoJogadoMin;
     private Categoria categoria;
+    private Integer nota;
+    private String review;
 
     /**
      * Constrói o item, com status {@link Status#BACKLOG} e nenhum minuto jogado.
@@ -130,5 +133,43 @@ public class ItemBiblioteca {
      */
     public void setCategoria(Categoria categoria) {
         this.categoria = categoria;
+    }
+
+    /**
+     * Retorna a nota do item.
+     *
+     * @return nota de 1 a 5 estrelas, ou nulo antes da review
+     */
+    public Integer getNota() {
+        return nota;
+    }
+
+    /**
+     * Define a nota do item.
+     *
+     * @param nota nota de 1 a 5 estrelas
+     * @see RF012.2
+     */
+    public void setNota(Integer nota) {
+        this.nota = nota;
+    }
+
+    /**
+     * Retorna a review do item.
+     *
+     * @return texto da review, ou nulo antes de ela ser escrita
+     */
+    public String getReview() {
+        return review;
+    }
+
+    /**
+     * Define a review do item.
+     *
+     * @param review texto da review
+     * @see RF012
+     */
+    public void setReview(String review) {
+        this.review = review;
     }
 }

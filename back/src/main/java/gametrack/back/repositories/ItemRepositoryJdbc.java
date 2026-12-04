@@ -22,13 +22,15 @@ import java.util.Optional;
  * @see RF009
  * @see RF010
  * @see RF011.1
+ * @see RF012
  * @see RNF003
  * @see RNF004
  */
 public class ItemRepositoryJdbc implements ItemRepository {
 
     private static final String SQL_BASE_CONSULTA =
-            "SELECT i.id, i.usuario_id, i.plataforma, i.status, i.tempo_jogado_min,"
+            "SELECT i.id, i.usuario_id, i.plataforma, i.status, i.tempo_jogado_min, i.nota,"
+                    + " i.review,"
                     + " j.id AS jogo_id, j.titulo, j.genero, j.desenvolvedora, j.ano,"
                     + " c.id AS categoria_id, c.nome AS categoria_nome,"
                     + " c.descricao AS categoria_descricao"
@@ -44,7 +46,8 @@ public class ItemRepositoryJdbc implements ItemRepository {
     private static final String SQL_INSERIR = "INSERT INTO ItemBiblioteca"
             + " (usuario_id, jogo_id, plataforma, status, tempo_jogado_min) VALUES (?, ?, ?, ?, ?)";
     private static final String SQL_ATUALIZAR =
-            "UPDATE ItemBiblioteca SET status = ?, tempo_jogado_min = ?, categoria_id = ?"
+            "UPDATE ItemBiblioteca SET status = ?, tempo_jogado_min = ?, categoria_id = ?,"
+                    + " nota = ?, review = ?"
                     + " WHERE id = ?";
     private static final String SQL_EXCLUIR = "DELETE FROM ItemBiblioteca WHERE id = ?";
 
@@ -129,8 +132,8 @@ public class ItemRepositoryJdbc implements ItemRepository {
     }
 
     /**
-     * Grava o status, o tempo jogado e a categoria. O driver conta as linhas encontradas, então
-     * salvar os mesmos dados também conta como atualização.
+     * Grava o status, o tempo jogado, a categoria, a nota e a review. O driver conta as linhas
+     * encontradas, então salvar os mesmos dados também conta como atualização.
      *
      * @param item item já validado, com identificador
      * @return verdadeiro se o item existia
@@ -139,7 +142,8 @@ public class ItemRepositoryJdbc implements ItemRepository {
     public boolean atualizar(ItemBiblioteca item) {
         Integer categoriaId = item.getCategoria() == null ? null : item.getCategoria().id();
         return ConsultaSql.comValores(SQL_ATUALIZAR, item.getStatus().name(),
-                item.getTempoJogadoMin(), categoriaId, item.getId()).executar(conexao) > 0;
+                item.getTempoJogadoMin(), categoriaId, item.getNota(), item.getReview(),
+                item.getId()).executar(conexao) > 0;
     }
 
     /**
@@ -165,6 +169,8 @@ public class ItemRepositoryJdbc implements ItemRepository {
         item.setStatus(Status.valueOf(rs.getString("status")));
         item.setTempoJogadoMin(rs.getInt("tempo_jogado_min"));
         item.setCategoria(lerCategoria(rs, item.getUsuarioId()));
+        item.setNota(lerNota(rs));
+        item.setReview(rs.getString("review"));
         return item;
     }
 
@@ -176,5 +182,11 @@ public class ItemRepositoryJdbc implements ItemRepository {
         }
         return new Categoria(categoriaId, usuarioId, rs.getString("categoria_nome"),
                 rs.getString("categoria_descricao"));
+    }
+
+    /** Lê a nota da linha; a coluna fica nula até o usuário escrever a review. */
+    private static Integer lerNota(ResultSet rs) throws SQLException {
+        int nota = rs.getInt("nota");
+        return rs.wasNull() ? null : nota;
     }
 }
